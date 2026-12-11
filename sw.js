@@ -1,7 +1,8 @@
-const CACHE_NAME = 'acreditaqr-deluxe-v1';
+const CACHE_NAME = 'grupobios-acredita-v3';
 const ASSETS = [
     './',
     './index.html',
+    './autoconsulta.html',
     './escaner.html',
     './dashboard.html',
     './styles.css',

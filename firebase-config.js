@@ -54,10 +54,10 @@ export {
 
 // Default Event Metadata
 export const DEFAULT_EVENT_META = {
-    nombre_evento: "AcreditaQR Deluxe Summit 2026",
-    subtitulo: "Acreditación Oficial & Acceso VIP",
-    fecha_evento: "Sábado 14 Nov, 2026 • 20:00 HRS",
-    ubicacion: "Centro de Convenciones Metropolitan • Salón Principal",
+    nombre_evento: "Acreditación Oficial",
+    subtitulo: "Bienvenidos • Acceso Digital",
+    fecha_evento: "Evento Corporativo",
+    ubicacion: "Salón Principal",
     pin_staff: "2026",
     cupo_maximo: 500
 };
@@ -111,6 +111,7 @@ export function normalizeGuest(raw, docId = '') {
         email_titular: (raw.email_titular || '').trim().toLowerCase(),
         telefono: (raw.telefono || '').trim(),
         categoria: raw.categoria || 'General',
+        mesa: (raw.mesa || '').trim(),
         notas: raw.notas || '',
         cantidad_acompanantes: acompañantes,
         total_personas,

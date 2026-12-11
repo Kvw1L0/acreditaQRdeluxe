@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#099dda">
+    <title>GrupoBios — Autoconsulta de Invitados</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="styles.css">
+
+    <style>
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 2.25rem 1.25rem 4rem;
+        }
+
+        .lookup-shell {
+            width: 100%;
+            max-width: 680px;
+        }
+
+        .hero-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .event-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.3rem 0.85rem;
+            border-radius: 999px;
+            background: rgba(99, 102, 241, 0.14);
+            border: 1px solid rgba(129, 140, 248, 0.3);
+            color: var(--accent-light);
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 0.7rem;
+        }
+
+        .hero-title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.2;
+            margin-bottom: 0.35rem;
+        }
+
+        .hero-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .search-card {
+            padding: 1.6rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .search-input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .search-input-wrap input {
+            padding-left: 2.75rem;
+            padding-right: 2.75rem;
+            font-size: 1.02rem;
+            height: 52px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            color: var(--text-muted);
+            pointer-events: none;
+            display: flex;
+        }
+
+        .clear-btn {
+            position: absolute;
+            right: 0.75rem;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--text-secondary);
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+
+        .clear-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+            color: #fff;
+        }
+
+        .search-hints {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            flex-wrap: wrap;
+        }
+
+        .results-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .result-card {
+            padding: 1.15rem 1.3rem;
+            cursor: pointer;
+            transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+            border: 1px solid var(--bios-gray-light);
+        }
+
+        .result-card:hover {
+            transform: translateY(-1px);
+            border-color: var(--bios-cyan);
+            background: #ffffff;
+        }
+
+        .result-card.selected {
+            border-color: var(--bios-pink);
+            box-shadow: 0 0 0 2px rgba(233, 62, 138, 0.2);
+        }
+
+        .result-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .result-name {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--bios-navy);
+        }
+
+        .result-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 0.45rem;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            flex-wrap: wrap;
+        }
+
+        .mono-code {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--bios-cyan-dark);
+            background: var(--bios-sky);
+            padding: 0.15rem 0.55rem;
+            border-radius: 6px;
+        }
+
+        .detail-panel {
+            margin-top: 1rem;
+            padding: 1.4rem;
+            border: 2px solid var(--circus-gold-light);
+            background: #ffffff;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.85rem;
+            margin: 1rem 0 1.25rem;
+        }
+
+        .detail-box {
+            background: #f8fbfd;
+            border: 1px solid var(--bios-gray-light);
+            border-radius: 12px;
+            padding: 0.75rem 0.9rem;
+        }
+
+        .detail-box-mesa {
+            background: linear-gradient(135deg, rgba(233, 62, 138, 0.08), rgba(9, 157, 218, 0.08));
+            border: 1.5px solid var(--circus-gold-light);
+        }
+
+        .detail-box-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .detail-box-value {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2.25rem 1.25rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            opacity: 0.85;
+        }
+
+        @media (max-width: 560px) {
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-bg"></div>
+
+    <!-- Top Navigation -->
+    <nav class="top-navbar">
+        <div class="navbar-inner">
+            <a href="index.html" class="brand-logo" aria-label="GrupoBios — Lo llevamos en nuestro ADN">
+                <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true">
+                    <defs>
+                        <clipPath id="bios-dna-clip-auto"><circle cx="32" cy="32" r="29"/></clipPath>
+                    </defs>
+                    <g clip-path="url(#bios-dna-clip-auto)">
+                        <path d="M0 0 H34 C20 14, 46 28, 32 42 C24 50, 16 56, 8 64 H0 Z" fill="#E93E8A"/>
+                        <path d="M64 0 H38 C24 14, 50 28, 36 42 C28 50, 20 56, 14 64 H64 Z" fill="#099dda"/>
+                        <path d="M12 18 H26 M10 24 H24 M20 44 H34 M18 50 H32" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+                        <path d="M36 14 H50 M38 20 H52 M30 40 H44 M32 46 H46" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+                        <path d="M36 0 C22 14, 48 28, 34 42 C26 50, 18 56, 11 64" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round"/>
+                    </g>
+                </svg>
+                <div class="brand-wordmark">
+                    <span class="brand-name"><span class="grupo">GRUPO</span><span class="bios">BIOS</span></span>
+                    <span class="brand-slogan">Lo llevamos en <em>nuestro ADN</em></span>
+                </div>
+            </a>
+
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+                    Registro & Ticket
+                </a>
+                <a href="autoconsulta.html" class="nav-link active">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    Autoconsulta
+                </a>
+                <a href="escaner.html" class="nav-link">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" x2="17" y1="12" y2="12"/></svg>
+                    Escáner Puerta
+                </a>
+                <a href="dashboard.html" class="nav-link">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                    Dashboard Live
+                </a>
+            </div>
+
+            <div id="net-status-badge" class="net-badge online">
+                <span class="pulse-dot"></span> Online Sync
+            </div>
+        </div>
+        <div class="circus-ribbon"></div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-wrapper">
+        <div class="lookup-shell">
+            <div class="hero-header">
+                <div class="circus-marquee-badge" id="ui-event-sub" style="margin-bottom:0.7rem;">🎪 Tu Mesa Te Espera</div>
+                <h1 class="hero-title" id="ui-event-title">Encuentra tu Invitación</h1>
+                <p class="hero-meta" id="ui-event-meta">
+                    Escribe tu nombre, apellido, correo, teléfono o código para verificar tu acceso.
+                </p>
+            </div>
+
+            <!-- Search Box -->
+            <section class="glass-card search-card">
+                <label for="lookup-input" style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:0.55rem; color:var(--text-secondary);">
+                    Buscar en la lista de invitados
+                </label>
+                <div class="search-input-wrap">
+                    <span class="search-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    </span>
+                    <input
+                        type="text"
+                        id="lookup-input"
+                        placeholder="Ej: Camila Pérez, camila@correo.com, +569... o INV-XXXX"
+                        autocomplete="off"
+                        autofocus
+                    />
+                    <button type="button" id="btn-clear-search" class="clear-btn" aria-label="Limpiar búsqueda">✕</button>
+                </div>
+                <div class="search-hints">
+                    <span id="lookup-status-text">Cargando lista de invitados en tiempo real...</span>
+                    <span id="lookup-count-text"></span>
+                </div>
+            </section>
+
+            <!-- Results Container -->
+            <section id="results-container" class="results-list"></section>
+
+            <!-- Selected Guest Detail -->
+            <section id="selected-detail" class="glass-card detail-panel" style="display:none;"></section>
+        </div>
+    </main>
+
+    <script type="module">
+        import {
+            db,
+            collection,
+            onSnapshot,
+            getEventMeta,
+            normalizeGuest,
+            initNetworkIndicator,
+            escapeHtml,
+            playFeedback
+        } from './firebase-config.js';
+
+        initNetworkIndicator();
+
+        const meta = getEventMeta();
+        document.getElementById('ui-event-title').textContent = meta.nombre_evento;
+
+        const lookupInput = document.getElementById('lookup-input');
+        const clearBtn = document.getElementById('btn-clear-search');
+        const statusText = document.getElementById('lookup-status-text');
+        const countText = document.getElementById('lookup-count-text');
+        const resultsContainer = document.getElementById('results-container');
+        const selectedDetail = document.getElementById('selected-detail');
+
+        let allGuests = [];
+        let isLoaded = false;
+        let selectedId = null;
+
+        function normalizeText(value) {
+            return String(value ?? '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        function maskEmail(email) {
+            if (!email || !email.includes('@')) return '';
+            const [user, domain] = email.split('@');
+            const visible = user.slice(0, 2);
+            return `${visible}${'*'.repeat(Math.max(2, user.length - 2))}@${domain}`;
+        }
+
+        function maskPhone(phone) {
+            const digits = String(phone || '').trim();
+            if (!digits) return '';
+            if (digits.length <= 4) return '••••';
+            return `${'•'.repeat(Math.max(4, digits.length - 4))}${digits.slice(-4)}`;
+        }
+
+        function getStatusBadge(guest) {
+            if (guest.estado === 'completo') {
+                return `<span class="badge badge-success">✓ Acreditado (${guest.personas_ingresadas}/${guest.total_personas})</span>`;
+            }
+            if (guest.estado === 'parcial') {
+                return `<span class="badge badge-warning">⚡ Parcial (${guest.personas_ingresadas}/${guest.total_personas})</span>`;
+            }
+            return `<span class="badge badge-neutral">⏳ Pendiente (${guest.total_personas} ${guest.total_personas === 1 ? 'persona' : 'personas'})</span>`;
+        }
+
+        function getCategoryBadge(categoria) {
+            const cat = (categoria || 'General').toLowerCase();
+            if (cat === 'vip') return `<span class="badge badge-vip">⭐ VIP</span>`;
+            if (cat === 'prensa') return `<span class="badge badge-accent">🎙️ Prensa</span>`;
+            return `<span class="badge badge-neutral">General</span>`;
+        }
+
+        function renderEmptyPrompt(message, icon = '🔍') {
+            resultsContainer.innerHTML = `
+                <div class="glass-card empty-state">
+                    <div class="empty-state-icon">${icon}</div>
+                    <div style="font-weight:600; color:var(--text-secondary); margin-bottom:0.25rem;">${escapeHtml(message)}</div>
+                    <div style="font-size:0.82rem;">Puedes buscar por nombre, apellido, correo, teléfono o código <span class="mono-code">INV-...</span></div>
+                </div>
+            `;
+        }
+
+        function renderDetail(guest) {
+            if (!guest) {
+                selectedDetail.style.display = 'none';
+                selectedDetail.innerHTML = '';
+                return;
+            }
+
+            const mesaRaw = guest.mesa || guest.notas;
+            const mesaTexto = mesaRaw ? escapeHtml(mesaRaw) : 'Por confirmar en recepción';
+            const maskedMail = maskEmail(guest.email_titular) || 'No registrado';
+            const maskedTel = maskPhone(guest.telefono) || 'No registrado';
+
+            selectedDetail.style.display = 'block';
+            selectedDetail.innerHTML = `
+                <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
+                    <div>
+                        <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--bios-pink); font-weight:800;">
+                            🎪 Invitación Encontrada
+                        </div>
+                        <h2 style="font-size:1.35rem; font-weight:800; margin:0.2rem 0 0.35rem;">${escapeHtml(guest.nombre_titular)}</h2>
+                        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                            <span class="mono-code">${escapeHtml(guest.id_registro)}</span>
+                            ${getCategoryBadge(guest.categoria)}
+                            ${getStatusBadge(guest)}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-grid">
+                    <div class="detail-box detail-box-mesa">
+                        <div class="detail-box-label">Tu Mesa / Ubicación</div>
+                        <div class="detail-box-value" style="color:var(--bios-pink-dark);">${mesaTexto}</div>
+                    </div>
+                    <div class="detail-box">
+                        <div class="detail-box-label">Aforo del Pase</div>
+                        <div class="detail-box-value">${guest.total_personas} ${guest.total_personas === 1 ? 'persona' : 'personas'} (${guest.personas_ingresadas} ingresadas)</div>
+                    </div>
+                    <div class="detail-box">
+                        <div class="detail-box-label">Correo</div>
+                        <div class="detail-box-value" style="font-size:0.9rem;">${escapeHtml(maskedMail)}</div>
+                    </div>
+                    <div class="detail-box">
+                        <div class="detail-box-label">Teléfono</div>
+                        <div class="detail-box-value" style="font-size:0.9rem;">${escapeHtml(maskedTel)}</div>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                    <a href="index.html?ticket=${encodeURIComponent(guest.id_registro)}" class="btn btn-primary" style="text-decoration:none; flex:1; min-width:210px; text-align:center;">
+                        Ver / Descargar mi Boarding Pass QR
+                    </a>
+                    <button type="button" id="btn-close-detail" class="btn btn-ghost">
+                        Cerrar detalle
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('btn-close-detail')?.addEventListener('click', () => {
+                selectedId = null;
+                renderDetail(null);
+                renderResults();
+            });
+        }
+
+        function renderResults() {
+            const raw = lookupInput.value;
+            clearBtn.style.display = raw.length > 0 ? 'flex' : 'none';
+
+            if (!isLoaded) {
+                renderEmptyPrompt('Conectando con la lista de invitados...', '⏳');
+                return;
+            }
+
+            const q = normalizeText(raw);
+            if (q.length < 2) {
+                countText.textContent = '';
+                selectedId = null;
+                renderDetail(null);
+                renderEmptyPrompt('Escribe al menos 2 caracteres para buscarte en la lista');
+                return;
+            }
+
+            const tokens = q.split(/\s+/).filter(Boolean);
+            const matches = allGuests.filter((g) => {
+                const haystack = normalizeText([
+                    g.nombre_titular,
+                    g.email_titular,
+                    g.telefono,
+                    g.id_registro,
+                    g.categoria,
+                    g.mesa,
+                    g.notas
+                ].join(' '));
+                return tokens.every((t) => haystack.includes(t));
+            });
+
+            if (matches.length === 0) {
+                countText.textContent = '0 coincidencias';
+                selectedId = null;
+                renderDetail(null);
+                renderEmptyPrompt(`No encontramos resultados para "${raw.trim()}"`, '😶');
+                return;
+            }
+
+            const maxShown = 15;
+            const visible = matches.slice(0, maxShown);
+            countText.textContent = matches.length > maxShown
+                ? `Mostrando ${maxShown} de ${matches.length} coincidencias (afina tu búsqueda)`
+                : `${matches.length} ${matches.length === 1 ? 'coincidencia' : 'coincidencias'}`;
+
+            // Auto-select if exact single match
+            if (matches.length === 1) {
+                selectedId = matches[0].id_registro;
+            }
+
+            resultsContainer.innerHTML = visible.map((g) => {
+                const isSelected = selectedId === g.id_registro;
+                const maskedMail = maskEmail(g.email_titular);
+                const maskedTel = maskPhone(g.telefono);
+                const contactBits = [maskedMail, maskedTel].filter(Boolean).join(' • ');
+
+                return `
+                    <article class="glass-card result-card ${isSelected ? 'selected' : ''}" data-id="${escapeHtml(g.id_registro)}">
+                        <div class="result-top">
+                            <div class="result-name">${escapeHtml(g.nombre_titular)}</div>
+                            <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+                                ${getCategoryBadge(g.categoria)}
+                                ${getStatusBadge(g)}
+                            </div>
+                        </div>
+                        <div class="result-meta">
+                            <span class="mono-code">${escapeHtml(g.id_registro)}</span>
+                            ${contactBits ? `<span>${escapeHtml(contactBits)}</span>` : ''}
+                            ${(g.mesa || g.notas) ? `<span>📍 ${escapeHtml(g.mesa || g.notas)}</span>` : ''}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            resultsContainer.querySelectorAll('.result-card').forEach((card) => {
+                card.addEventListener('click', () => {
+                    const id = card.getAttribute('data-id');
+                    selectedId = id;
+                    playFeedback('click');
+                    const found = allGuests.find((g) => g.id_registro === id);
+                    renderResults();
+                    renderDetail(found);
+                });
+            });
+
+            if (selectedId) {
+                const found = matches.find((g) => g.id_registro === selectedId);
+                renderDetail(found || null);
+            } else {
+                renderDetail(null);
+            }
+        }
+
+        // Subscribe to real-time guest list
+        onSnapshot(
+            collection(db, 'invitados'),
+            (snapshot) => {
+                allGuests = snapshot.docs.map((d) => normalizeGuest(d.data(), d.id));
+                isLoaded = true;
+                statusText.textContent = `Lista sincronizada (${allGuests.length} ${allGuests.length === 1 ? 'invitado' : 'invitados'})`;
+                renderResults();
+            },
+            (err) => {
+                console.error('Error cargando invitados:', err);
+                statusText.textContent = 'No se pudo cargar la lista en este momento.';
+                renderEmptyPrompt('Error al conectar con la base de datos', '⚠️');
+            }
+        );
+
+        lookupInput.addEventListener('input', renderResults);
+
+        clearBtn.addEventListener('click', () => {
+            lookupInput.value = '';
+            selectedId = null;
+            renderResults();
+            lookupInput.focus();
+        });
+
+        // Support ?q=... query param
+        const initialQ = new URLSearchParams(window.location.search).get('q');
+        if (initialQ) {
+            lookupInput.value = initialQ;
+        }
+
+        renderResults();
+    </script>
+</body>
+</html>

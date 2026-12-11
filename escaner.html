@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#07090e">
-    <title>AcreditaQR Deluxe — Escáner HUD de Acceso</title>
+    <meta name="theme-color" content="#099dda">
+    <title>GrupoBios — Escáner de Acceso</title>
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="styles.css">
 
@@ -49,18 +49,18 @@
             padding: 0.42rem 0.75rem;
             border-radius: 999px;
             font-size: 0.76rem;
-            font-weight: 600;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            color: var(--text-secondary);
+            font-weight: 700;
+            background: var(--bios-sky);
+            border: 1px solid rgba(9, 157, 218, 0.25);
+            color: var(--bios-navy);
             cursor: pointer;
             transition: all 0.18s;
         }
 
         .chip-btn.active {
-            background: rgba(99, 102, 241, 0.22);
-            border-color: var(--accent-light);
-            color: #fff;
+            background: var(--bios-cyan);
+            border-color: var(--bios-cyan-dark);
+            color: #ffffff;
         }
 
         /* HUD Camera Viewport */
@@ -142,18 +142,21 @@
         }
 
         .res-valid {
-            background: linear-gradient(160deg, rgba(16, 185, 129, 0.22), rgba(6, 78, 59, 0.55));
-            border: 2px solid #10b981;
+            background: linear-gradient(160deg, rgba(5, 150, 105, 0.12), rgba(220, 238, 247, 0.6));
+            border: 2px solid #059669;
+            color: var(--bios-navy);
         }
 
         .res-partial {
-            background: linear-gradient(160deg, rgba(245, 158, 11, 0.22), rgba(120, 53, 15, 0.55));
-            border: 2px solid #f59e0b;
+            background: linear-gradient(160deg, rgba(217, 119, 6, 0.14), rgba(254, 243, 199, 0.65));
+            border: 2px solid #d97706;
+            color: var(--bios-navy);
         }
 
         .res-invalid {
-            background: linear-gradient(160deg, rgba(239, 68, 68, 0.24), rgba(127, 29, 29, 0.55));
-            border: 2px solid #ef4444;
+            background: linear-gradient(160deg, rgba(220, 38, 38, 0.14), rgba(254, 226, 226, 0.65));
+            border: 2px solid #dc2626;
+            color: var(--bios-navy);
         }
 
         .res-icon-circle {
@@ -164,15 +167,16 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: rgba(255, 255, 255, 0.12);
+            background: #ffffff;
+            box-shadow: 0 4px 14px rgba(10, 27, 61, 0.1);
         }
 
         .big-counter-box {
             margin: 1rem 0;
             padding: 1rem;
             border-radius: 14px;
-            background: rgba(0, 0, 0, 0.35);
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: #ffffff;
+            border: 1px solid var(--bios-gray-light);
         }
 
         .fraction-controls {
@@ -222,8 +226,8 @@
             justify-content: space-between;
             padding: 0.65rem 0.85rem;
             border-radius: 11px;
-            background: rgba(9, 13, 22, 0.75);
-            border: 1px solid var(--border-subtle);
+            background: #ffffff;
+            border: 1px solid var(--bios-gray-light);
             gap: 0.6rem;
         }
 
@@ -241,8 +245,8 @@
             justify-content: space-between;
             padding: 0.6rem 0.8rem;
             border-radius: 10px;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid var(--border-subtle);
+            background: #f8fbfd;
+            border: 1px solid var(--bios-gray-light);
             font-size: 0.82rem;
         }
 
@@ -258,18 +262,33 @@
     <!-- Top Navigation -->
     <nav class="top-navbar">
         <div class="navbar-inner">
-            <a href="index.html" class="brand-logo">
-                <span class="brand-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
-                </span>
-                <span>AcreditaQR</span>
-                <span class="brand-tag">Deluxe</span>
+            <a href="index.html" class="brand-logo" aria-label="GrupoBios — Lo llevamos en nuestro ADN">
+                <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true">
+                    <defs>
+                        <clipPath id="bios-dna-clip-scan"><circle cx="32" cy="32" r="29"/></clipPath>
+                    </defs>
+                    <g clip-path="url(#bios-dna-clip-scan)">
+                        <path d="M0 0 H34 C20 14, 46 28, 32 42 C24 50, 16 56, 8 64 H0 Z" fill="#E93E8A"/>
+                        <path d="M64 0 H38 C24 14, 50 28, 36 42 C28 50, 20 56, 14 64 H64 Z" fill="#099dda"/>
+                        <path d="M12 18 H26 M10 24 H24 M20 44 H34 M18 50 H32" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+                        <path d="M36 14 H50 M38 20 H52 M30 40 H44 M32 46 H46" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+                        <path d="M36 0 C22 14, 48 28, 34 42 C26 50, 18 56, 11 64" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round"/>
+                    </g>
+                </svg>
+                <div class="brand-wordmark">
+                    <span class="brand-name"><span class="grupo">GRUPO</span><span class="bios">BIOS</span></span>
+                    <span class="brand-slogan">Lo llevamos en <em>nuestro ADN</em></span>
+                </div>
             </a>
 
             <div class="nav-links">
                 <a href="index.html" class="nav-link">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
                     Registro & Ticket
+                </a>
+                <a href="autoconsulta.html" class="nav-link">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    Autoconsulta
                 </a>
                 <a href="escaner.html" class="nav-link active">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" x2="17" y1="12" y2="12"/></svg>
@@ -285,6 +304,7 @@
                 <span class="pulse-dot"></span> Online Sync
             </div>
         </div>
+        <div class="circus-ribbon"></div>
     </nav>
 
     <main class="scanner-layout">

@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#07090e">
-    <title>AcreditaQR Deluxe — Dashboard Live & Analítica</title>
+    <meta name="theme-color" content="#099dda">
+    <title>GrupoBios — Dashboard Live & Analítica</title>
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="styles.css">
 
@@ -80,7 +80,7 @@
         .progress-track {
             width: 100%;
             height: 12px;
-            background: rgba(255, 255, 255, 0.07);
+            background: var(--bios-gray-light);
             border-radius: 999px;
             overflow: hidden;
             margin-top: 0.6rem;
@@ -89,13 +89,13 @@
 
         .progress-fill-complete {
             height: 100%;
-            background: linear-gradient(90deg, #10b981, #34d399);
+            background: linear-gradient(90deg, var(--bios-cyan), #38bdf8);
             transition: width 0.35s ease;
         }
 
         .progress-fill-partial {
             height: 100%;
-            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            background: linear-gradient(90deg, var(--bios-pink), #f472b6);
             transition: width 0.35s ease;
         }
 
@@ -120,18 +120,18 @@
             padding: 0.45rem 0.85rem;
             border-radius: 9px;
             font-size: 0.8rem;
-            font-weight: 600;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--border-subtle);
-            color: var(--text-secondary);
+            font-weight: 700;
+            background: #ffffff;
+            border: 1px solid var(--bios-gray-light);
+            color: var(--bios-navy);
             cursor: pointer;
             transition: all 0.15s;
         }
 
         .filter-pill.active {
-            background: var(--accent);
-            border-color: var(--accent-light);
-            color: #fff;
+            background: var(--bios-cyan);
+            border-color: var(--bios-cyan-dark);
+            color: #ffffff;
         }
 
         /* Responsive Data Table */
@@ -149,24 +149,24 @@
         th {
             padding: 0.9rem 1.1rem;
             font-size: 0.75rem;
-            font-weight: 700;
+            font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.06em;
-            color: var(--text-muted);
-            background: rgba(9, 13, 22, 0.55);
-            border-bottom: 1px solid var(--border-subtle);
+            color: var(--bios-gray-dark);
+            background: var(--bios-sky);
+            border-bottom: 1px solid rgba(9, 157, 218, 0.2);
             white-space: nowrap;
         }
 
         td {
             padding: 0.95rem 1.1rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid var(--bios-gray-light);
             font-size: 0.88rem;
             vertical-align: middle;
         }
 
         tr:hover td {
-            background: rgba(255, 255, 255, 0.025);
+            background: rgba(220, 238, 247, 0.35);
         }
 
         .row-actions {
@@ -178,19 +178,19 @@
         .icon-btn {
             padding: 0.42rem 0.65rem;
             border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            background: rgba(255, 255, 255, 0.05);
-            color: var(--text-primary);
+            border: 1px solid #d5e0e8;
+            background: #ffffff;
+            color: var(--bios-navy);
             font-size: 0.76rem;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
             transition: all 0.15s;
             white-space: nowrap;
         }
 
         .icon-btn:hover {
-            background: rgba(99, 102, 241, 0.25);
-            border-color: var(--accent-light);
+            background: var(--bios-sky);
+            border-color: var(--bios-cyan);
         }
 
         /* Generic Modal Backdrop */
@@ -198,7 +198,7 @@
             position: fixed;
             inset: 0;
             z-index: 900;
-            background: rgba(4, 6, 12, 0.78);
+            background: rgba(10, 27, 61, 0.68);
             backdrop-filter: blur(10px);
             display: none;
             align-items: center;
@@ -229,18 +229,33 @@
     <!-- Top Navigation -->
     <nav class="top-navbar">
         <div class="navbar-inner">
-            <a href="index.html" class="brand-logo">
-                <span class="brand-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
-                </span>
-                <span>AcreditaQR</span>
-                <span class="brand-tag">Deluxe</span>
+            <a href="index.html" class="brand-logo" aria-label="GrupoBios — Lo llevamos en nuestro ADN">
+                <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true">
+                    <defs>
+                        <clipPath id="bios-dna-clip-dash"><circle cx="32" cy="32" r="29"/></clipPath>
+                    </defs>
+                    <g clip-path="url(#bios-dna-clip-dash)">
+                        <path d="M0 0 H34 C20 14, 46 28, 32 42 C24 50, 16 56, 8 64 H0 Z" fill="#E93E8A"/>
+                        <path d="M64 0 H38 C24 14, 50 28, 36 42 C28 50, 20 56, 14 64 H64 Z" fill="#099dda"/>
+                        <path d="M12 18 H26 M10 24 H24 M20 44 H34 M18 50 H32" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+                        <path d="M36 14 H50 M38 20 H52 M30 40 H44 M32 46 H46" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+                        <path d="M36 0 C22 14, 48 28, 34 42 C26 50, 18 56, 11 64" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round"/>
+                    </g>
+                </svg>
+                <div class="brand-wordmark">
+                    <span class="brand-name"><span class="grupo">GRUPO</span><span class="bios">BIOS</span></span>
+                    <span class="brand-slogan">Lo llevamos en <em>nuestro ADN</em></span>
+                </div>
             </a>
 
             <div class="nav-links">
                 <a href="index.html" class="nav-link">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
                     Registro & Ticket
+                </a>
+                <a href="autoconsulta.html" class="nav-link">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    Autoconsulta
                 </a>
                 <a href="escaner.html" class="nav-link">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" x2="17" y1="12" y2="12"/></svg>
@@ -256,15 +271,16 @@
                 <span class="pulse-dot"></span> Online Sync
             </div>
         </div>
+        <div class="circus-ribbon"></div>
     </nav>
 
     <main class="dash-container">
         <!-- Header & Actions -->
         <div class="dash-header">
             <div>
-                <div class="brand-tag" style="display:inline-block; margin-bottom:0.4rem;">CENTRO DE CONTROL EN VIVO</div>
+                <div class="circus-marquee-badge" style="margin-bottom:0.5rem;">🎪 Centro de Control en Vivo</div>
                 <h1 id="dash-event-title" style="font-size:1.75rem; font-weight:800; letter-spacing:-0.02em;">
-                    AcreditaQR Deluxe Summit 2026
+                    Acreditación Oficial
                 </h1>
                 <p id="dash-event-sub" style="color:var(--text-muted); font-size:0.88rem;">
                     Sincronización bidireccional en tiempo real con Firebase Firestore
@@ -807,7 +823,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Reporte-AcreditaQR-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.download = `Reporte-GrupoBios-${new Date().toISOString().slice(0, 10)}.csv`;
             a.click();
             playFeedback('success');
             showToast('Reporte CSV descargado exitosamente', 'success');
