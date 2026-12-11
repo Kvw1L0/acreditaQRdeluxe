@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="styles.css">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
     <style>
         .dash-container {
@@ -292,8 +293,8 @@
                     ⚙️ Configurar Evento
                 </button>
                 <label class="btn btn-secondary" style="margin:0; cursor:pointer;">
-                    📥 Importar CSV
-                    <input type="file" id="csv-file-input" accept=".csv" style="display:none;">
+                    📥 Importar Excel / CSV
+                    <input type="file" id="csv-file-input" accept=".xlsx,.xls,.csv" style="display:none;">
                 </label>
                 <button type="button" id="btn-export-csv" class="btn btn-secondary">
                     📤 Exportar Reporte CSV
@@ -829,47 +830,116 @@
             showToast('Reporte CSV descargado exitosamente', 'success');
         });
 
-        // Import CSV Bulk Guests
+        // Import Excel (.xls, .xlsx) or CSV Bulk Guests
+        function normalizeHeaderKey(key) {
+            return String(key ?? '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        function pickColumn(rowMap, candidates, fallbackValue = '') {
+            for (const c of candidates) {
+                if (rowMap[c] !== undefined && String(rowMap[c]).trim() !== '') {
+                    return String(rowMap[c]).trim();
+                }
+            }
+            return fallbackValue;
+        }
+
         document.getElementById('csv-file-input').addEventListener('change', async (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
-            const text = await file.text();
-            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-            if (lines.length < 2) {
-                showToast('El archivo CSV debe incluir encabezados y al menos 1 fila', 'warning');
-                return;
+
+            try {
+                if (typeof XLSX === 'undefined') {
+                    showToast('No se pudo cargar el lector de Excel. Revisa tu conexión.', 'error');
+                    return;
+                }
+
+                const buffer = await file.arrayBuffer();
+                const workbook = XLSX.read(buffer, { type: 'array' });
+                const firstSheetName = workbook.SheetNames[0];
+                if (!firstSheetName) {
+                    showToast('El archivo no contiene hojas válidas', 'warning');
+                    return;
+                }
+
+                const rows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheetName], { defval: '' });
+                if (!rows.length) {
+                    showToast('El archivo debe incluir encabezados y al menos 1 fila de invitados', 'warning');
+                    return;
+                }
+
+                let imported = 0;
+                for (const rawRow of rows) {
+                    const rowMap = {};
+                    const orderedValues = [];
+                    for (const [k, v] of Object.entries(rawRow)) {
+                        rowMap[normalizeHeaderKey(k)] = v;
+                        orderedValues.push(String(v ?? '').trim());
+                    }
+
+                    const nombre = pickColumn(
+                        rowMap,
+                        ['nombre', 'nombre_titular', 'nombre completo', 'titular', 'invitado', 'name'],
+                        orderedValues[0]?.startsWith('INV-') ? orderedValues[1] : orderedValues[0]
+                    );
+                    if (!nombre) continue;
+
+                    const rawId = pickColumn(
+                        rowMap,
+                        ['id_registro', 'codigo', 'codigo id', 'id', 'ticket'],
+                        orderedValues[0]?.startsWith('INV-') ? orderedValues[0] : ''
+                    );
+                    const idReg = rawId && rawId.toUpperCase().startsWith('INV-')
+                        ? rawId.toUpperCase()
+                        : generateInviteId();
+
+                    const email = pickColumn(
+                        rowMap,
+                        ['email', 'email_titular', 'correo', 'correo electronico', 'mail'],
+                        orderedValues[0]?.startsWith('INV-') ? orderedValues[2] : orderedValues[1]
+                    );
+                    const telefono = pickColumn(rowMap, ['telefono', 'whatsapp', 'celular', 'fono', 'phone']);
+                    const categoria = pickColumn(rowMap, ['categoria', 'pase', 'tipo', 'category'], 'General');
+                    const mesa = pickColumn(rowMap, ['mesa', 'table', 'ubicacion', 'sector']);
+                    const notas = pickColumn(rowMap, ['notas', 'nota', 'observaciones', 'notes']);
+                    const acompRaw = pickColumn(
+                        rowMap,
+                        ['acompanantes', 'cantidad_acompanantes', 'acomp', 'guests'],
+                        orderedValues[0]?.startsWith('INV-') ? orderedValues[4] : orderedValues[2]
+                    );
+                    const acomp = Math.max(0, parseInt(acompRaw, 10) || 0);
+
+                    await setDoc(doc(db, "invitados", idReg), {
+                        id_registro: idReg,
+                        nombre_titular: nombre,
+                        email_titular: email.toLowerCase(),
+                        telefono,
+                        categoria,
+                        mesa,
+                        notas,
+                        cantidad_acompanantes: acomp,
+                        total_personas: acomp + 1,
+                        personas_ingresadas: 0,
+                        ingresado: false,
+                        fecha_registro: new Date().toISOString(),
+                        historial_ingresos: []
+                    });
+                    imported++;
+                }
+
+                playFeedback('success');
+                showToast(`Se importaron ${imported} invitados desde ${file.name}`, 'success');
+            } catch (err) {
+                console.error('Error importando archivo:', err);
+                playFeedback('error');
+                showToast('No se pudo leer el archivo. Verifica que sea .xlsx, .xls o .csv válido.', 'error');
+            } finally {
+                e.target.value = '';
             }
-
-            let imported = 0;
-            for (let i = 1; i < lines.length; i++) {
-                const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
-                if (!cols[0]) continue;
-
-                // Accept either: nombre,email,acompanantes,categoria OR exported CSV structure
-                let idReg = cols[0].startsWith('INV-') ? cols[0] : generateInviteId();
-                let nombre = cols[0].startsWith('INV-') ? (cols[1] || 'Invitado') : cols[0];
-                let email = cols[0].startsWith('INV-') ? (cols[2] || '') : (cols[1] || '');
-                let acomp = cols[0].startsWith('INV-') ? (parseInt(cols[4], 10) || 0) : (parseInt(cols[2], 10) || 0);
-                let categoria = cols[0].startsWith('INV-') ? (cols[3] || 'General') : (cols[3] || 'General');
-
-                await setDoc(doc(db, "invitados", idReg), {
-                    id_registro: idReg,
-                    nombre_titular: nombre,
-                    email_titular: email.toLowerCase(),
-                    categoria: categoria,
-                    cantidad_acompanantes: acomp,
-                    total_personas: acomp + 1,
-                    personas_ingresadas: 0,
-                    ingresado: false,
-                    fecha_registro: new Date().toISOString(),
-                    historial_ingresos: []
-                });
-                imported++;
-            }
-
-            e.target.value = '';
-            playFeedback('success');
-            showToast(`Se importaron ${imported} invitados a Firestore`, 'success');
         });
 
         // Start Real-time Listener after Staff PIN Guard
