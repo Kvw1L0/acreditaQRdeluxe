@@ -48,9 +48,9 @@
 
         .marquesina-banner {
             display: block;
-            width: min(560px, 44vh, 92vw);
+            width: min(672px, 53vh, 95vw);
             height: auto;
-            margin: 0 auto 0.65rem;
+            margin: -3vh auto 0.5rem;
             filter: drop-shadow(0 14px 28px rgba(10, 27, 61, 0.2));
             user-select: none;
             pointer-events: none;
@@ -221,8 +221,8 @@
         }
 
         .mesa-screen .marquesina-banner {
-            width: min(440px, 34vh, 88vw);
-            margin: 0 auto;
+            width: min(528px, 41vh, 92vw);
+            margin: -2.2vh auto 0;
             animation: fadeSlideIn 0.45s ease;
         }
 
@@ -568,7 +568,7 @@
             </div>
 
             <button type="button" id="btn-back-search" class="btn btn-ghost btn-back-search">
-                ← Nueva consulta (<span id="auto-close-sec">10</span>s)
+                ← Nueva consulta
             </button>
         </section>
     </main>
@@ -617,7 +617,6 @@
         const mesaWowNumber = document.getElementById('mesa-wow-number');
         const mesaStage = document.getElementById('mesa-stage');
         const btnBackSearch = document.getElementById('btn-back-search');
-        const autoCloseSecEl = document.getElementById('auto-close-sec');
         const confettiCanvas = document.getElementById('wow-confetti');
 
         let allGuests = [];
@@ -722,17 +721,10 @@
         }
 
         function startAutoReturnCountdown() {
-            if (autoReturnTimer) clearInterval(autoReturnTimer);
-            let remaining = 10;
-            autoCloseSecEl.textContent = String(remaining);
-            autoReturnTimer = setInterval(() => {
-                remaining -= 1;
-                if (remaining <= 0) {
-                    showSearchScreen();
-                } else {
-                    autoCloseSecEl.textContent = String(remaining);
-                }
-            }, 1000);
+            if (autoReturnTimer) clearTimeout(autoReturnTimer);
+            autoReturnTimer = setTimeout(() => {
+                showSearchScreen();
+            }, 10000);
         }
 
         function showMesaScreen(guest) {
@@ -761,7 +753,7 @@
 
         function showSearchScreen() {
             if (autoReturnTimer) {
-                clearInterval(autoReturnTimer);
+                clearTimeout(autoReturnTimer);
                 autoReturnTimer = null;
             }
             if (confettiAnimId) {
