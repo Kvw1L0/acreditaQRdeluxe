@@ -11,10 +11,21 @@
     <style>
         body {
             background-color: #fdf8f4;
-            background-image:
-                radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.92) 0%, rgba(253, 242, 248, 0.72) 48%, rgba(220, 238, 247, 0.85) 100%),
-                repeating-linear-gradient(135deg, rgba(233, 62, 138, 0.045) 0px, rgba(233, 62, 138, 0.045) 28px, transparent 28px, transparent 56px),
-                repeating-linear-gradient(45deg, rgba(9, 157, 218, 0.045) 0px, rgba(9, 157, 218, 0.045) 28px, transparent 28px, transparent 56px);
+            background-image: url('assets/fondo-circo.jpg');
+            background-position: center center;
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .top-ribbon {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            box-shadow: 0 3px 12px rgba(10, 27, 61, 0.12);
         }
 
         .main-wrapper {
@@ -22,16 +33,16 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 1.25rem 1.25rem 3rem;
+            padding: 1rem 1.25rem 1.5rem;
             position: relative;
         }
 
         .marquesina-banner {
             display: block;
-            width: min(460px, 92vw);
+            width: min(620px, 94vw);
             height: auto;
-            margin: 0 auto 1.15rem;
-            filter: drop-shadow(0 12px 24px rgba(10, 27, 61, 0.16));
+            margin: 0 auto 1rem;
+            filter: drop-shadow(0 14px 28px rgba(10, 27, 61, 0.2));
             user-select: none;
             pointer-events: none;
         }
@@ -39,27 +50,28 @@
         /* ================= SCREEN 1: SEARCH & DROPDOWN ================= */
         .lookup-shell {
             width: 100%;
-            max-width: 540px;
+            max-width: 620px;
             animation: fadeSlideIn 0.35s ease;
         }
 
         .hero-meta {
             text-align: center;
             color: var(--bios-navy);
-            font-size: 0.98rem;
-            font-weight: 600;
-            margin-bottom: 1.15rem;
-            opacity: 0.82;
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-shadow: 0 1px 8px rgba(255, 255, 255, 0.9);
         }
 
         .search-card {
-            padding: 1.15rem;
+            padding: 1.25rem;
             position: relative;
             overflow: visible;
-            border: 2px solid var(--circus-gold-light);
+            background: rgba(255, 255, 255, 0.95);
+            border: 2.5px solid var(--circus-gold-light);
             box-shadow:
-                0 16px 40px rgba(10, 27, 61, 0.09),
-                0 0 0 4px rgba(245, 158, 11, 0.08);
+                0 18px 44px rgba(10, 27, 61, 0.14),
+                0 0 0 5px rgba(245, 158, 11, 0.12);
         }
 
         .search-dropdown-wrap {
@@ -73,17 +85,17 @@
         }
 
         .search-input-wrap input {
-            padding-left: 2.85rem;
-            padding-right: 2.85rem;
-            font-size: 1.1rem;
-            height: 56px;
-            border-radius: 14px;
+            padding-left: 3rem;
+            padding-right: 3rem;
+            font-size: 1.18rem;
+            height: 62px;
+            border-radius: 16px;
             border: 1.5px solid var(--bios-gray-light);
         }
 
         .search-icon {
             position: absolute;
-            left: 1rem;
+            left: 1.05rem;
             color: var(--bios-pink);
             pointer-events: none;
             display: flex;
@@ -91,18 +103,18 @@
 
         .clear-btn {
             position: absolute;
-            right: 0.7rem;
+            right: 0.75rem;
             background: var(--bios-sky);
             border: 1px solid var(--bios-gray-light);
             color: var(--bios-navy);
-            width: 32px;
-            height: 32px;
-            border-radius: 8px;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
             cursor: pointer;
             display: none;
             align-items: center;
             justify-content: center;
-            font-size: 0.85rem;
+            font-size: 0.9rem;
             font-weight: 700;
             transition: background 0.15s ease, color 0.15s ease;
         }
@@ -123,11 +135,11 @@
             background: #ffffff;
             border: 2px solid var(--circus-gold-light);
             border-radius: 16px;
-            box-shadow: 0 18px 42px rgba(10, 27, 61, 0.16);
+            box-shadow: 0 20px 46px rgba(10, 27, 61, 0.18);
             max-height: 310px;
             overflow-y: auto;
             display: none;
-            padding: 0.4rem;
+            padding: 0.45rem;
         }
 
         .dropdown-list.open {
@@ -140,7 +152,7 @@
             border: none;
             background: transparent;
             text-align: left;
-            padding: 0.9rem 1rem;
+            padding: 0.95rem 1.05rem;
             border-radius: 11px;
             cursor: pointer;
             display: flex;
@@ -148,7 +160,7 @@
             justify-content: space-between;
             gap: 0.75rem;
             font-family: var(--font-sans);
-            font-size: 1.05rem;
+            font-size: 1.08rem;
             font-weight: 700;
             color: var(--bios-navy);
             transition: background 0.14s ease, transform 0.12s ease, color 0.14s ease;
@@ -164,23 +176,23 @@
 
         .dropdown-item-arrow {
             color: var(--bios-pink);
-            font-size: 1.1rem;
+            font-size: 1.15rem;
             flex-shrink: 0;
-            opacity: 0.8;
+            opacity: 0.85;
         }
 
         .dropdown-empty {
             padding: 1.1rem;
             text-align: center;
             color: var(--text-muted);
-            font-size: 0.92rem;
+            font-size: 0.95rem;
         }
 
         /* ================= SCREEN 2: WOW MESA REVEAL ================= */
         .mesa-screen {
             display: none;
             width: 100%;
-            max-width: 560px;
+            max-width: 680px;
             flex-direction: column;
             align-items: center;
             justify-content: center;
@@ -194,14 +206,37 @@
         }
 
         .mesa-screen .marquesina-banner {
-            width: min(370px, 84vw);
-            margin-bottom: 0.65rem;
+            width: min(520px, 92vw);
+            margin-bottom: 0.45rem;
             animation: fadeSlideIn 0.45s ease;
+        }
+
+        .welcome-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            padding: 0.5rem 1.35rem;
+            margin-bottom: 0.75rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.94);
+            border: 2px solid var(--circus-gold-light);
+            box-shadow: 0 8px 22px rgba(10, 27, 61, 0.12);
+            font-size: clamp(1rem, 3vw, 1.25rem);
+            font-weight: 600;
+            color: var(--bios-navy);
+            animation: fadeUp 0.45s ease 0.08s backwards;
+        }
+
+        .welcome-pill strong {
+            font-weight: 800;
+            color: var(--bios-pink-dark);
         }
 
         .emblem-stage {
             position: relative;
-            width: min(390px, 86vw);
+            width: min(460px, 58vh, 90vw);
             aspect-ratio: 1 / 1;
             display: flex;
             align-items: center;
@@ -211,10 +246,10 @@
 
         .emblem-glow {
             position: absolute;
-            inset: 6%;
+            inset: 4%;
             border-radius: 50%;
-            background: radial-gradient(circle, rgba(233, 62, 138, 0.32) 0%, rgba(9, 157, 218, 0.25) 55%, transparent 75%);
-            filter: blur(22px);
+            background: radial-gradient(circle, rgba(233, 62, 138, 0.36) 0%, rgba(9, 157, 218, 0.28) 55%, transparent 75%);
+            filter: blur(24px);
             z-index: 0;
             animation: pulseGlow 2.4s ease-in-out infinite alternate;
             pointer-events: none;
@@ -224,10 +259,10 @@
             position: absolute;
             top: 50%;
             left: 50%;
-            width: 72%;
-            height: 72%;
+            width: 74%;
+            height: 74%;
             border-radius: 50%;
-            border: 3px solid rgba(233, 62, 138, 0.45);
+            border: 3.5px solid rgba(233, 62, 138, 0.5);
             transform: translate(-50%, -50%) scale(0.75);
             opacity: 0;
             z-index: 0;
@@ -236,7 +271,7 @@
         }
 
         .mesa-pulse-ring.delay {
-            border-color: rgba(9, 157, 218, 0.45);
+            border-color: rgba(9, 157, 218, 0.5);
             animation-delay: 0.85s;
         }
 
@@ -247,7 +282,7 @@
             height: 100%;
             object-fit: contain;
             z-index: 1;
-            filter: drop-shadow(0 20px 38px rgba(10, 27, 61, 0.22));
+            filter: drop-shadow(0 22px 42px rgba(10, 27, 61, 0.24));
             user-select: none;
             pointer-events: none;
         }
@@ -255,36 +290,38 @@
         .emblem-center-content {
             position: relative;
             z-index: 2;
-            width: 62%;
+            width: 66%;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding-top: 0.4rem;
+            padding-top: 0.35rem;
         }
 
         .mesa-wow-label {
-            font-size: clamp(0.85rem, 2.8vw, 1.05rem);
+            font-size: clamp(0.95rem, 2.8vw, 1.25rem);
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.28em;
+            letter-spacing: 0.3em;
             color: var(--bios-navy);
-            margin-bottom: 0.15rem;
+            margin-bottom: 0.05rem;
             opacity: 0;
             animation: fadeUp 0.45s ease 0.15s forwards;
         }
 
         .mesa-wow-number {
-            font-size: clamp(4.6rem, 18vw, 7.6rem);
+            font-size: clamp(5.8rem, 21vw, 9.8rem);
             font-weight: 800;
-            line-height: 0.95;
+            line-height: 0.92;
             letter-spacing: -0.04em;
-            background: linear-gradient(145deg, var(--bios-pink-dark) 0%, var(--bios-pink) 45%, var(--bios-cyan-dark) 100%);
+            background: linear-gradient(150deg, var(--bios-pink-dark) 0%, var(--bios-pink) 48%, var(--bios-navy) 100%);
             background-size: 200% 200%;
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
-            filter: drop-shadow(0 6px 14px rgba(233, 62, 138, 0.26));
+            filter:
+                drop-shadow(0 3px 0 rgba(255, 255, 255, 0.9))
+                drop-shadow(0 12px 24px rgba(233, 62, 138, 0.36));
             word-break: break-word;
             animation:
                 wowNumberPop 0.75s cubic-bezier(0.18, 1.4, 0.35, 1) forwards,
@@ -292,18 +329,20 @@
         }
 
         .mesa-wow-number.unassigned {
-            font-size: clamp(1.5rem, 5vw, 2.2rem);
+            font-size: clamp(1.6rem, 5vw, 2.4rem);
             letter-spacing: -0.02em;
             line-height: 1.15;
         }
 
         .btn-back-search {
-            margin-top: 1.15rem;
-            padding: 0.75rem 1.55rem;
+            margin-top: 1rem;
+            padding: 0.75rem 1.65rem;
             font-size: 0.95rem;
-            background: rgba(255, 255, 255, 0.9);
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.94);
             border: 1.5px solid var(--circus-gold-light);
             color: var(--bios-navy);
+            box-shadow: 0 6px 18px rgba(10, 27, 61, 0.1);
             opacity: 0;
             animation: fadeUp 0.4s ease 0.45s forwards;
         }
@@ -312,6 +351,27 @@
             background: #ffffff;
             border-color: var(--bios-pink);
             color: var(--bios-pink-dark);
+        }
+
+        /* ================= FOOTER WITH GRUPOBIOS LOGO ================= */
+        .bios-footer {
+            position: relative;
+            z-index: 20;
+            display: flex;
+            justify-content: center;
+            padding: 0.75rem 1.25rem 1.15rem;
+        }
+
+        .footer-logo-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.5rem 1.15rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 8px 24px rgba(10, 27, 61, 0.1);
+            backdrop-filter: blur(8px);
         }
 
         #wow-confetti {
@@ -366,37 +426,10 @@
     </style>
 </head>
 <body>
-    <div class="ambient-bg"></div>
     <canvas id="wow-confetti"></canvas>
 
-    <!-- Top Navigation (Logo + Online Sync only) -->
-    <nav class="top-navbar">
-        <div class="navbar-inner">
-            <div class="brand-logo" aria-label="GrupoBios — Lo llevamos en nuestro ADN">
-                <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true">
-                    <defs>
-                        <clipPath id="bios-dna-clip-auto"><circle cx="32" cy="32" r="29"/></clipPath>
-                    </defs>
-                    <g clip-path="url(#bios-dna-clip-auto)">
-                        <path d="M0 0 H34 C20 14, 46 28, 32 42 C24 50, 16 56, 8 64 H0 Z" fill="#E93E8A"/>
-                        <path d="M64 0 H38 C24 14, 50 28, 36 42 C28 50, 20 56, 14 64 H64 Z" fill="#099dda"/>
-                        <path d="M12 18 H26 M10 24 H24 M20 44 H34 M18 50 H32" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
-                        <path d="M36 14 H50 M38 20 H52 M30 40 H44 M32 46 H46" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
-                        <path d="M36 0 C22 14, 48 28, 34 42 C26 50, 18 56, 11 64" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round"/>
-                    </g>
-                </svg>
-                <div class="brand-wordmark">
-                    <span class="brand-name"><span class="grupo">GRUPO</span><span class="bios">BIOS</span></span>
-                    <span class="brand-slogan">Lo llevamos en <em>nuestro ADN</em></span>
-                </div>
-            </div>
-
-            <div id="net-status-badge" class="net-badge online">
-                <span class="pulse-dot"></span> Online Sync
-            </div>
-        </div>
-        <div class="circus-ribbon"></div>
-    </nav>
+    <!-- Thin Circus Ribbon at Top -->
+    <div class="circus-ribbon top-ribbon"></div>
 
     <!-- Main Content -->
     <main class="main-wrapper">
@@ -413,7 +446,7 @@
                 <div class="search-dropdown-wrap">
                     <div class="search-input-wrap">
                         <span class="search-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                         </span>
                         <input
                             type="text"
@@ -439,6 +472,10 @@
                 class="marquesina-banner"
             />
 
+            <div class="welcome-pill" id="welcome-pill">
+                ¡Bienvenido/a, <strong id="mesa-guest-name">Invitado</strong>!
+            </div>
+
             <div class="emblem-stage" id="mesa-stage">
                 <div class="emblem-glow"></div>
                 <div class="mesa-pulse-ring"></div>
@@ -461,6 +498,28 @@
         </section>
     </main>
 
+    <!-- Footer with GrupoBios Logo -->
+    <footer class="bios-footer">
+        <div class="footer-logo-pill" aria-label="GrupoBios — Lo llevamos en nuestro ADN">
+            <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
+                <defs>
+                    <clipPath id="bios-dna-clip-auto"><circle cx="32" cy="32" r="29"/></clipPath>
+                </defs>
+                <g clip-path="url(#bios-dna-clip-auto)">
+                    <path d="M0 0 H34 C20 14, 46 28, 32 42 C24 50, 16 56, 8 64 H0 Z" fill="#E93E8A"/>
+                    <path d="M64 0 H38 C24 14, 50 28, 36 42 C28 50, 20 56, 14 64 H64 Z" fill="#099dda"/>
+                    <path d="M12 18 H26 M10 24 H24 M20 44 H34 M18 50 H32" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+                    <path d="M36 14 H50 M38 20 H52 M30 40 H44 M32 46 H46" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+                    <path d="M36 0 C22 14, 48 28, 34 42 C26 50, 18 56, 11 64" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round"/>
+                </g>
+            </svg>
+            <div class="brand-wordmark">
+                <span class="brand-name"><span class="grupo">GRUPO</span><span class="bios">BIOS</span></span>
+                <span class="brand-slogan">Lo llevamos en <em>nuestro ADN</em></span>
+            </div>
+        </div>
+    </footer>
+
     <script type="module">
         import {
             db,
@@ -479,6 +538,7 @@
         const lookupInput = document.getElementById('lookup-input');
         const clearBtn = document.getElementById('btn-clear-search');
         const dropdownList = document.getElementById('dropdown-list');
+        const mesaGuestName = document.getElementById('mesa-guest-name');
         const mesaWowNumber = document.getElementById('mesa-wow-number');
         const mesaStage = document.getElementById('mesa-stage');
         const btnBackSearch = document.getElementById('btn-back-search');
@@ -578,6 +638,7 @@
             const mesaDisplay = formatMesaValue(guest.mesa || guest.notas);
             const hasMesa = Boolean(mesaDisplay);
 
+            mesaGuestName.textContent = guest.nombre_titular || 'Invitado';
             mesaWowNumber.textContent = hasMesa ? mesaDisplay : 'Por confirmar';
             mesaWowNumber.classList.toggle('unassigned', !hasMesa);
 
