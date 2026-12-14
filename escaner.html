@@ -354,6 +354,16 @@
                 <p id="result-name" style="font-size:1.15rem; font-weight:700; margin-top:0.25rem;"></p>
                 <p id="result-id" style="font-family:var(--font-mono); font-size:0.82rem; color:rgba(255,255,255,0.75);"></p>
 
+                <!-- Operational Alerts: Mesa, Dietary / Notes, Quick Table Assign -->
+                <div id="res-ops-alerts" style="display:none; margin-top:0.65rem; display:flex; flex-direction:column; gap:0.45rem; align-items:center;"></div>
+                <div id="quick-mesa-assign" style="display:none; margin-top:0.6rem; background:rgba(255,255,255,0.12); padding:0.55rem 0.7rem; border-radius:12px;">
+                    <div style="font-size:0.74rem; font-weight:700; margin-bottom:0.35rem; color:#fde68a;">⚠️ Invitado sin mesa — Asignar ahora:</div>
+                    <div style="display:flex; gap:0.4rem;">
+                        <input type="text" id="quick-mesa-input" placeholder="Ej: Mesa 5" style="height:36px; font-size:0.86rem; padding:0.3rem 0.6rem;">
+                        <button type="button" id="btn-quick-mesa" class="btn btn-primary" style="padding:0.35rem 0.75rem; font-size:0.8rem; white-space:nowrap;">Asignar</button>
+                    </div>
+                </div>
+
                 <!-- Dynamic Check-in Box (Single or Fractional Group) -->
                 <div id="group-checkin-box" class="big-counter-box" style="display:none;">
                     <div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-secondary);">
@@ -363,7 +373,11 @@
 
                     <!-- Fractional Selector if more than 1 person remaining -->
                     <div id="fractional-wrap" style="display:none; margin-top:0.7rem; padding-top:0.75rem; border-top:1px solid rgba(255,255,255,0.14);">
-                        <div style="font-size:0.82rem; margin-bottom:0.4rem;">¿Cuántas personas de este grupo ingresan ahora?</div>
+                        <div style="display:flex; gap:0.45rem; margin-bottom:0.6rem;">
+                            <button type="button" id="btn-quick-one" class="btn btn-secondary" style="flex:1; font-size:0.82rem; padding:0.5rem;">⚡ +1 Persona</button>
+                            <button type="button" id="btn-quick-all" class="btn btn-success" style="flex:1; font-size:0.82rem; padding:0.5rem;">✓ Todos</button>
+                        </div>
+                        <div style="font-size:0.78rem; margin-bottom:0.35rem; opacity:0.85;">O selecciona cantidad exacta:</div>
                         <div class="fraction-controls">
                             <button type="button" class="stepper-btn" id="frac-minus">−</button>
                             <span id="frac-count" style="font-size:1.65rem; font-weight:800; font-family:var(--font-mono); min-width:48px;">1</span>
@@ -391,13 +405,13 @@
         <aside class="side-stack">
             <!-- Manual Lookup Card -->
             <div class="glass-card" style="padding:1.35rem;">
-                <h3 style="font-size:1.02rem; font-weight:800; margin-bottom:0.3rem;">Búsqueda / Check-in Manual</h3>
+                <h3 style="font-size:1.02rem; font-weight:800; margin-bottom:0.3rem;">Escáner Híbrido / Check-in Manual</h3>
                 <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.9rem;">
-                    Si el invitado no tiene batería o el brillo no permite leer el QR, busca por nombre, correo o código `INV-...`
+                    Si el invitado no tiene QR o batería, busca por nombre, teléfono, mesa o código `INV-...`
                 </p>
 
                 <div style="display:flex; gap:0.5rem;">
-                    <input type="text" id="manual-search-input" placeholder="Buscar apellido, correo o INV-...">
+                    <input type="text" id="manual-search-input" placeholder="Buscar nombre, teléfono, mesa o INV-...">
                     <button type="button" id="btn-manual-code" class="btn btn-primary" style="white-space:nowrap;">
                         Validar
                     </button>
@@ -585,6 +599,9 @@
             document.getElementById('result-title').textContent = "Verificando QR...";
             document.getElementById('result-name').textContent = "";
             document.getElementById('result-id').textContent = decodedText;
+            document.getElementById('res-ops-alerts').style.display = 'none';
+            document.getElementById('res-ops-alerts').innerHTML = '';
+            document.getElementById('quick-mesa-assign').style.display = 'none';
             document.getElementById('group-checkin-box').style.display = 'none';
             document.getElementById('fractional-wrap').style.display = 'none';
             document.getElementById('auto-timer-bar').style.display = 'none';
@@ -611,6 +628,38 @@
                 document.getElementById('res-category-pill').innerHTML =
                     `<span class="bp-category-badge ${guest.categoria === 'VIP' ? 'vip' : ''}">${escapeHtml(guest.categoria)}</span>`;
 
+                // Operational Alerts (Mesa + Dietary/Notes)
+                const opsEl = document.getElementById('res-ops-alerts');
+                const quickMesaEl = document.getElementById('quick-mesa-assign');
+                const alertsHtml = [];
+                if (guest.mesa) {
+                    alertsHtml.push(`<span class="brand-tag" style="background:rgba(255,255,255,0.2); color:#fff; border-color:rgba(255,255,255,0.35);">📍 Mesa: ${escapeHtml(guest.mesa)}</span>`);
+                    quickMesaEl.style.display = 'none';
+                } else {
+                    quickMesaEl.style.display = 'block';
+                    const qInput = document.getElementById('quick-mesa-input');
+                    qInput.value = '';
+                    document.getElementById('btn-quick-mesa').onclick = async () => {
+                        const val = qInput.value.trim();
+                        if (!val) return;
+                        await updateDoc(docRef, { mesa: val });
+                        guest.mesa = val;
+                        quickMesaEl.style.display = 'none';
+                        opsEl.innerHTML = `<span class="brand-tag" style="background:rgba(255,255,255,0.2); color:#fff;">📍 Mesa: ${escapeHtml(val)}</span>` + opsEl.innerHTML;
+                        opsEl.style.display = 'flex';
+                        playFeedback('success');
+                        showToast(`Mesa "${val}" asignada a ${guest.nombre_titular}`, 'success');
+                    };
+                }
+                const noteText = [guest.restriccion, guest.notas].filter(Boolean).join(' • ');
+                if (noteText) {
+                    alertsHtml.push(`<div style="background:rgba(245,158,11,0.22); border:1px solid rgba(251,191,36,0.5); color:#fef3c7; padding:0.35rem 0.75rem; border-radius:10px; font-size:0.8rem; font-weight:700;">🍽️ Nota / Dieta: ${escapeHtml(noteText)}</div>`);
+                }
+                if (alertsHtml.length) {
+                    opsEl.innerHTML = alertsHtml.join('');
+                    opsEl.style.display = 'flex';
+                }
+
                 // Case 1: Already completely used
                 if (guest.personas_restantes <= 0) {
                     resultCard.className = 'res-invalid';
@@ -634,7 +683,6 @@
                 }
 
                 // Case 3: Group Pass with multiple people remaining (> 1)
-                // Allow operator to confirm all or partial check-in!
                 resultCard.className = 'res-valid';
                 document.getElementById('res-icon').innerHTML = ICONS.partial;
                 document.getElementById('result-title').textContent = "PASE GRUPAL DETECTADO";
@@ -649,8 +697,11 @@
                 const fracWrap = document.getElementById('fractional-wrap');
                 const fracCountEl = document.getElementById('frac-count');
                 const btnConfirmFrac = document.getElementById('btn-confirm-fraction');
+                const btnQuickOne = document.getElementById('btn-quick-one');
+                const btnQuickAll = document.getElementById('btn-quick-all');
 
                 fracWrap.style.display = 'block';
+                btnQuickAll.textContent = `✓ Todos (${guest.personas_restantes})`;
                 const updateFracUI = () => {
                     fracCountEl.textContent = selectedCount;
                     btnConfirmFrac.textContent = selectedCount === guest.personas_restantes
@@ -659,6 +710,17 @@
                 };
                 updateFracUI();
                 playFeedback('partial');
+
+                btnQuickOne.onclick = async () => {
+                    btnQuickOne.disabled = true;
+                    await commitCheckIn(guest, 1);
+                    btnQuickOne.disabled = false;
+                };
+                btnQuickAll.onclick = async () => {
+                    btnQuickAll.disabled = true;
+                    await commitCheckIn(guest, guest.personas_restantes);
+                    btnQuickAll.disabled = false;
+                };
 
                 document.getElementById('frac-minus').onclick = () => {
                     selectedCount = Math.max(1, selectedCount - 1);
@@ -697,21 +759,24 @@
 
         btnScanAgain.addEventListener('click', resumeScanner);
 
-        // Manual Search & Quick Check-in
+        // Manual Search & Quick Check-in (Hybrid Scanner)
         const manualInput = document.getElementById('manual-search-input');
         const manualResults = document.getElementById('manual-search-results');
 
+        function normalizeSearch(val) {
+            return String(val || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        }
+
         function renderManualSearchResults(term) {
-            const q = String(term || '').trim().toLowerCase();
+            const q = normalizeSearch(term);
             if (!q) {
                 manualResults.innerHTML = '';
                 return;
             }
-            const matches = allGuestsCache.filter(g =>
-                g.nombre_titular.toLowerCase().includes(q) ||
-                g.email_titular.toLowerCase().includes(q) ||
-                g.id_registro.toLowerCase().includes(q)
-            ).slice(0, 6);
+            const matches = allGuestsCache.filter(g => {
+                const hay = normalizeSearch([g.nombre_titular, g.email_titular, g.telefono, g.id_registro, g.mesa].join(' '));
+                return q.split(/\s+/).every(t => hay.includes(t));
+            }).slice(0, 6);
 
             if (matches.length === 0) {
                 manualResults.innerHTML = `<div style="font-size:0.8rem; color:var(--text-muted); padding:0.4rem;">Sin coincidencias para "${escapeHtml(term)}"</div>`;
@@ -720,18 +785,36 @@
 
             manualResults.innerHTML = matches.map(g => `
                 <div class="mini-guest-item">
-                    <div>
-                        <div style="font-weight:700; font-size:0.86rem;">${escapeHtml(g.nombre_titular)}</div>
+                    <div style="min-width:0;">
+                        <div style="font-weight:700; font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(g.nombre_titular)}</div>
                         <div style="font-size:0.74rem; color:var(--text-muted);">
                             <span style="font-family:var(--font-mono); color:var(--accent-light);">${escapeHtml(g.id_registro)}</span>
                             • ${g.personas_ingresadas}/${g.total_personas} pers.
+                            • ${g.mesa ? `📍 ${escapeHtml(g.mesa)}` : '⚠️ Sin mesa'}
                         </div>
                     </div>
-                    <button type="button" class="btn btn-secondary btn-pick-guest" data-id="${escapeHtml(g.id_registro)}" style="padding:0.4rem 0.75rem; font-size:0.76rem;">
-                        Abrir Pase
-                    </button>
+                    <div style="display:flex; gap:0.35rem; flex-shrink:0;">
+                        ${g.personas_restantes > 0 ? `
+                            <button type="button" class="btn btn-primary btn-quick-checkin" data-id="${escapeHtml(g.id_registro)}" style="padding:0.4rem 0.65rem; font-size:0.74rem;">
+                                +1
+                            </button>
+                        ` : ''}
+                        <button type="button" class="btn btn-secondary btn-pick-guest" data-id="${escapeHtml(g.id_registro)}" style="padding:0.4rem 0.65rem; font-size:0.74rem;">
+                            Abrir
+                        </button>
+                    </div>
                 </div>
             `).join('');
+
+            manualResults.querySelectorAll('.btn-quick-checkin').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const g = allGuestsCache.find(x => x.id_registro === btn.dataset.id);
+                    if (!g || g.personas_restantes <= 0) return;
+                    btn.disabled = true;
+                    await commitCheckIn(g, 1);
+                    showToast(`+1 acreditado: ${g.nombre_titular}`, 'success');
+                });
+            });
 
             manualResults.querySelectorAll('.btn-pick-guest').forEach(btn => {
                 btn.addEventListener('click', () => {

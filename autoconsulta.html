@@ -598,8 +598,12 @@
     <script type="module">
         import {
             db,
+            doc,
+            updateDoc,
             collection,
             onSnapshot,
+            getEventMeta,
+            syncEventMetaFromCloud,
             normalizeGuest,
             initNetworkIndicator,
             escapeHtml,
@@ -607,6 +611,7 @@
         } from './firebase-config.js';
 
         initNetworkIndicator();
+        syncEventMetaFromCloud();
 
         const screenSearch = document.getElementById('screen-search');
         const screenMesa = document.getElementById('screen-mesa');
@@ -748,6 +753,19 @@
             if (hasMesa) {
                 launchWowConfetti();
             }
+
+            // Optional Totem Auto-Accreditation (configured from Dashboard)
+            const meta = getEventMeta();
+            if (meta.auto_acreditacion_totem && guest.personas_ingresadas === 0) {
+                const nowIso = new Date().toISOString();
+                updateDoc(doc(db, 'invitados', guest.id_registro), {
+                    personas_ingresadas: 1,
+                    ingresado: 1 >= guest.total_personas,
+                    fecha_ingreso: nowIso,
+                    historial_ingresos: [...guest.historial_ingresos, { cantidad: 1, fecha: nowIso, origen: 'autoconsulta' }]
+                }).catch(() => {});
+            }
+
             startAutoReturnCountdown();
         }
 

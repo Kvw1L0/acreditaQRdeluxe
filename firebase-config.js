@@ -59,7 +59,10 @@ export const DEFAULT_EVENT_META = {
     fecha_evento: "Evento Corporativo",
     ubicacion: "Salón Principal",
     pin_staff: "2026",
-    cupo_maximo: 500
+    pin_admin: "9999",
+    cupo_maximo: 500,
+    capacidad_mesa: 10,
+    auto_acreditacion_totem: false
 };
 
 export function getEventMeta() {
@@ -78,6 +81,29 @@ export function saveEventMeta(meta) {
     const merged = { ...getEventMeta(), ...meta };
     localStorage.setItem('acreditaqr_event_meta', JSON.stringify(merged));
     return merged;
+}
+
+export async function saveEventMetaToCloud(meta) {
+    const merged = saveEventMeta(meta);
+    try {
+        await setDoc(doc(db, 'config', 'evento'), merged, { merge: true });
+    } catch (e) {
+        console.warn('No se pudo sincronizar config en Firestore:', e);
+    }
+    return merged;
+}
+
+export function syncEventMetaFromCloud(onUpdate) {
+    try {
+        return onSnapshot(doc(db, 'config', 'evento'), (snap) => {
+            if (snap.exists()) {
+                const merged = saveEventMeta(snap.data());
+                if (onUpdate) onUpdate(merged);
+            }
+        }, () => {});
+    } catch (_) {
+        return () => {};
+    }
 }
 
 // ============================================================================
@@ -113,6 +139,8 @@ export function normalizeGuest(raw, docId = '') {
         categoria: raw.categoria || 'General',
         mesa: (raw.mesa || '').trim(),
         notas: raw.notas || '',
+        restriccion: (raw.restriccion || '').trim(),
+        kit_entregado: Boolean(raw.kit_entregado),
         cantidad_acompanantes: acompañantes,
         total_personas,
         personas_ingresadas,
@@ -302,13 +330,36 @@ export function initNetworkIndicator(badgeElementId = 'net-status-badge') {
 }
 
 // ============================================================================
-// Staff PIN Guard (Protects Scanner & Dashboard with quick PIN modal)
+// Staff & Admin PIN Guard (Protects Scanner & Dashboard with role-based PIN)
 // ============================================================================
+export function getStaffRole() {
+    return sessionStorage.getItem('acreditaqr_staff_role') || 'staff';
+}
+
+export function requestAdminElevation(onElevated) {
+    if (getStaffRole() === 'admin') {
+        if (onElevated) onElevated();
+        return;
+    }
+    const meta = getEventMeta();
+    const pin = prompt('Ingresa el PIN de Administrador para habilitar esta acción:');
+    if (pin === null) return;
+    if (pin.trim() === (meta.pin_admin || '9999')) {
+        sessionStorage.setItem('acreditaqr_staff_role', 'admin');
+        playFeedback('success');
+        showToast('Modo Administrador activado', 'success');
+        if (onElevated) onElevated();
+    } else {
+        playFeedback('error');
+        showToast('PIN de Administrador incorrecto', 'error');
+    }
+}
+
 export function initStaffGuard(onUnlocked) {
     const meta = getEventMeta();
     const sessionUnlocked = sessionStorage.getItem('acreditaqr_staff_unlocked') === 'true';
     if (sessionUnlocked) {
-        if (onUnlocked) onUnlocked();
+        if (onUnlocked) onUnlocked(getStaffRole());
         return;
     }
 
@@ -320,8 +371,8 @@ export function initStaffGuard(onUnlocked) {
             <div class="pin-badge">ACCESO STAFF PROTEGIDO</div>
             <h2 style="margin: 0.4rem 0 0.3rem; font-size: 1.4rem;">Control de Seguridad</h2>
             <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
-                Ingresa el PIN de operador para desbloquear el panel o escáner.<br>
-                <span style="font-size:0.8rem; color: var(--accent-light);">(PIN por defecto: <strong>${escapeHtml(meta.pin_staff)}</strong>)</span>
+                Ingresa el PIN de Staff Puerta o Administrador.<br>
+                <span style="font-size:0.8rem; color: var(--accent-light);">(Staff: <strong>${escapeHtml(meta.pin_staff)}</strong> • Admin: <strong>${escapeHtml(meta.pin_admin || '9999')}</strong>)</span>
             </p>
             <form id="pin-guard-form" style="display:flex; flex-direction:column; gap:0.85rem;">
                 <input
@@ -351,12 +402,18 @@ export function initStaffGuard(onUnlocked) {
     overlay.querySelector('#pin-guard-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const currentMeta = getEventMeta();
-        if (input.value.trim() === currentMeta.pin_staff || input.value.trim() === '2026') {
+        const entered = input.value.trim();
+        const isAdmin = entered === (currentMeta.pin_admin || '9999');
+        const isStaff = entered === currentMeta.pin_staff || entered === '2026';
+
+        if (isAdmin || isStaff) {
+            const role = isAdmin ? 'admin' : 'staff';
             sessionStorage.setItem('acreditaqr_staff_unlocked', 'true');
+            sessionStorage.setItem('acreditaqr_staff_role', role);
             playFeedback('success');
             overlay.remove();
-            showToast('Terminal de Staff desbloqueada', 'success', 2200);
-            if (onUnlocked) onUnlocked();
+            showToast(isAdmin ? 'Terminal desbloqueada (Modo Admin)' : 'Terminal desbloqueada (Staff Puerta)', 'success', 2200);
+            if (onUnlocked) onUnlocked(role);
         } else {
             playFeedback('error');
             input.value = '';
