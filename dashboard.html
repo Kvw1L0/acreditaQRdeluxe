@@ -269,16 +269,24 @@
         /* Table Monitor Grid */
         .tables-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-            gap: 1rem;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.1rem;
+        }
+
+        @media (max-width: 400px) {
+            .tables-grid {
+                grid-template-columns: 1fr;
+            }
         }
 
         .table-card {
-            padding: 1.15rem;
+            padding: 1.2rem;
             border: 1.5px solid var(--bios-gray-light);
             display: flex;
             flex-direction: column;
-            gap: 0.65rem;
+            gap: 0.7rem;
+            min-width: 0;
+            overflow: hidden;
         }
 
         .table-card.overbooked {
@@ -296,12 +304,77 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 0.5rem;
-            padding: 0.42rem 0.6rem;
-            background: rgba(255, 255, 255, 0.85);
+            gap: 0.6rem;
+            padding: 0.52rem 0.7rem;
+            background: rgba(255, 255, 255, 0.92);
             border: 1px solid var(--bios-gray-light);
-            border-radius: 9px;
-            font-size: 0.8rem;
+            border-radius: 11px;
+            font-size: 0.84rem;
+            min-width: 0;
+        }
+
+        .table-guest-chip.confirmed {
+            border-color: rgba(5, 150, 105, 0.35);
+            background: rgba(236, 253, 245, 0.75);
+        }
+
+        .table-guest-main {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .table-guest-text {
+            min-width: 0;
+            flex: 1;
+            overflow-wrap: anywhere;
+            line-height: 1.3;
+        }
+
+        .check-badge-ok {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            background: #059669;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 3px 8px rgba(5, 150, 105, 0.3);
+        }
+
+        .check-badge-partial {
+            min-width: 26px;
+            height: 26px;
+            padding: 0 0.35rem;
+            border-radius: 8px;
+            background: #fef3c7;
+            border: 1.5px solid #d97706;
+            color: #92400e;
+            font-size: 0.7rem;
+            font-weight: 800;
+            font-family: var(--font-mono);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .check-badge-pending {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            background: #f1f5f9;
+            border: 1.5px solid #cbd5e1;
+            color: #94a3b8;
+            font-size: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
         }
 
         /* Executive Report */
@@ -378,7 +451,9 @@
             background: #fef3c7;
             color: #92400e;
             border: 1px solid #fcd34d;
-            white-space: nowrap;
+            max-width: 100%;
+            white-space: normal;
+            overflow-wrap: anywhere;
         }
 
         .diet-pill.allergy {
@@ -538,7 +613,10 @@
         <!-- Navigation Tabs -->
         <div class="dash-tabs">
             <button type="button" class="dash-tab active" data-tab="guests">📋 Lista de Invitados</button>
-            <button type="button" class="dash-tab" data-tab="tables">🪑 Monitor de Mesas</button>
+            <button type="button" class="dash-tab" data-tab="tables" style="display:inline-flex; align-items:center; gap:0.45rem;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="3" r="1.5"/><circle cx="12" cy="21" r="1.5"/><circle cx="3" cy="12" r="1.5"/><circle cx="21" cy="12" r="1.5"/></svg>
+                Monitor de Mesas
+            </button>
             <button type="button" class="dash-tab" data-tab="report">📊 Reporte Ejecutivo & Cocina</button>
         </div>
 
@@ -958,7 +1036,7 @@
             const meta = getEventMeta();
             const baseUrl = window.location.href.replace(/dashboard\.html.*$/i, '');
             const ticketUrl = `${baseUrl}index.html?ticket=${encodeURIComponent(g.id_registro)}`;
-            const mesaTxt = g.mesa ? `\n🪑 Mesa asignada: *${g.mesa}*` : '';
+            const mesaTxt = g.mesa ? `\n📍 Mesa asignada: *${g.mesa}*` : '';
             const msg = `¡Hola ${g.nombre_titular}! Te compartimos tu pase digital para *${meta.nombre_evento}* (${meta.fecha_evento}).${mesaTxt}\n🎫 Tu código: *${g.id_registro}*\n🔗 Ver QR aquí: ${ticketUrl}`;
             const digits = String(g.telefono || '').replace(/\D/g, '');
             const prefix = digits ? `https://wa.me/${digits}` : `https://wa.me/`;
@@ -1181,6 +1259,13 @@
                 return;
             }
 
+            const formatMesaHeading = (raw) => {
+                const clean = String(raw || '').trim();
+                if (!clean) return 'MESA';
+                if (/^mesa\b/i.test(clean)) return clean.toUpperCase();
+                return `MESA ${clean.toUpperCase()}`;
+            };
+
             sortedTables.forEach(([mesaName, list]) => {
                 const assignedPeople = list.reduce((s, g) => s + g.total_personas, 0);
                 const enteredPeople = list.reduce((s, g) => s + g.personas_ingresadas, 0);
@@ -1198,32 +1283,48 @@
 
                 cardsHtml.push(`
                     <div class="glass-card table-card ${isOver ? 'overbooked' : ''}">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
-                            <div>
-                                <strong style="font-size:1.05rem;">🪑 ${escapeHtml(mesaName)}</strong>
-                                ${sectorName ? `<div style="font-size:0.72rem; color:var(--text-muted);">📍 ${escapeHtml(sectorName)}</div>` : ''}
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; flex-wrap:wrap;">
+                            <div style="min-width:0;">
+                                <strong style="font-size:1.12rem; font-weight:800; letter-spacing:0.02em; color:var(--bios-navy);">${escapeHtml(formatMesaHeading(mesaName))}</strong>
+                                ${sectorName ? `<div style="font-size:0.74rem; color:var(--text-muted); overflow-wrap:anywhere;">📍 ${escapeHtml(sectorName)}</div>` : ''}
                             </div>
                             ${statusTag}
                         </div>
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; flex-wrap:wrap; font-size:0.78rem; color:var(--text-muted);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; flex-wrap:wrap; font-size:0.8rem; color:var(--text-muted);">
                             <span>En sala: <strong>${enteredPeople}</strong> / ${assignedPeople}</span>
                             ${dietGuests.length > 0 ? `<span class="diet-pill">🍽️ ${dietGuests.length} ${dietGuests.length === 1 ? 'menú especial' : 'menús especiales'}</span>` : ''}
                         </div>
                         <div class="progress-track" style="height:8px; margin-top:0;">
                             <div class="progress-fill-complete" style="width:${pct}%; background:${isOver ? 'var(--danger)' : ''};"></div>
                         </div>
-                        <div style="display:flex; flex-direction:column; gap:0.35rem; max-height:175px; overflow-y:auto;">
-                            ${list.map(g => `
-                                <div class="table-guest-chip">
-                                    <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                                        ${g.estado === 'completo' ? '✓' : '⏳'} ${escapeHtml(g.nombre_titular)} (${g.personas_ingresadas}/${g.total_personas})
-                                        ${g.restriccion ? `<span style="color:#b45309; font-weight:700;">• 🍽️ ${escapeHtml(g.restriccion)}</span>` : ''}
-                                    </span>
-                                    <button type="button" class="icon-btn btn-assign-mesa-chip" data-id="${escapeHtml(g.id_registro)}" data-mesa="${escapeHtml(mesaName)}" style="padding:0.2rem 0.45rem; font-size:0.7rem;">
-                                        Mover
-                                    </button>
-                                </div>
-                            `).join('')}
+                        <div style="display:flex; flex-direction:column; gap:0.45rem;">
+                            ${list.map(g => {
+                                const isConfirmed = g.estado === 'completo';
+                                const isPartial = g.estado === 'parcial';
+                                const statusIcon = isConfirmed
+                                    ? `<span class="check-badge-ok" title="Confirmado"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>`
+                                    : isPartial
+                                        ? `<span class="check-badge-partial" title="Ingreso parcial">${g.personas_ingresadas}/${g.total_personas}</span>`
+                                        : `<span class="check-badge-pending" title="Pendiente">•</span>`;
+
+                                return `
+                                    <div class="table-guest-chip ${isConfirmed ? 'confirmed' : ''}">
+                                        <div class="table-guest-main">
+                                            ${statusIcon}
+                                            <div class="table-guest-text">
+                                                <div style="font-weight:700; color:var(--bios-navy);">
+                                                    ${escapeHtml(g.nombre_titular)}
+                                                    <span style="font-weight:600; color:var(--text-muted); font-size:0.76rem;">(${g.personas_ingresadas}/${g.total_personas})</span>
+                                                </div>
+                                                ${g.restriccion ? `<div style="color:#b45309; font-weight:700; font-size:0.75rem; margin-top:0.1rem;">🍽️ ${escapeHtml(g.restriccion)}</div>` : ''}
+                                            </div>
+                                        </div>
+                                        <button type="button" class="icon-btn btn-assign-mesa-chip" data-id="${escapeHtml(g.id_registro)}" data-mesa="${escapeHtml(mesaName)}" style="padding:0.28rem 0.55rem; font-size:0.72rem; flex-shrink:0;">
+                                            Mover
+                                        </button>
+                                    </div>
+                                `;
+                            }).join('')}
                         </div>
                     </div>
                 `);
