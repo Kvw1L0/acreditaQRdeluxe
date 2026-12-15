@@ -63,12 +63,99 @@ export const DEFAULT_EVENT_META = {
     cupo_maximo: 500,
     capacidad_mesa: 10,
     auto_acreditacion_totem: false,
-    confirmar_dieta_autoconsulta: false
+    confirmar_dieta_autoconsulta: false,
+    color_primario: "#E93E8A",
+    color_secundario: "#099dda",
+    fondo_url: "",
+    marquesina_url: "",
+    plano_mesas: {}
 };
 
-export function getEventMeta() {
+// ============================================================================
+// Multi-Event Helpers (?evento=slug, 'default' maps to legacy 'invitados')
+// ============================================================================
+export function getCurrentEventId() {
     try {
-        const saved = localStorage.getItem('acreditaqr_event_meta');
+        const param = new URLSearchParams(window.location.search).get('evento');
+        if (param && param.trim()) {
+            const clean = param.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+            if (clean) {
+                localStorage.setItem('acreditaqr_current_event', clean);
+                return clean;
+            }
+        }
+        return localStorage.getItem('acreditaqr_current_event') || 'default';
+    } catch (_) {
+        return 'default';
+    }
+}
+
+export function setCurrentEventId(eventId) {
+    const clean = (eventId || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'default';
+    localStorage.setItem('acreditaqr_current_event', clean);
+    return clean;
+}
+
+export function getGuestsCollectionRef(eventId = getCurrentEventId()) {
+    return eventId === 'default'
+        ? collection(db, 'invitados')
+        : collection(db, 'eventos', eventId, 'invitados');
+}
+
+export function getGuestDocRef(idRegistro, eventId = getCurrentEventId()) {
+    return eventId === 'default'
+        ? doc(db, 'invitados', idRegistro)
+        : doc(db, 'eventos', eventId, 'invitados', idRegistro);
+}
+
+export function getConfigDocRef(eventId = getCurrentEventId()) {
+    return eventId === 'default'
+        ? doc(db, 'config', 'evento')
+        : doc(db, 'eventos', eventId, 'config', 'evento');
+}
+
+export function propagateEventLinks() {
+    const ev = getCurrentEventId();
+    if (ev === 'default') return;
+    document.querySelectorAll('a.nav-link, a.brand-logo').forEach((a) => {
+        const href = a.getAttribute('href');
+        if (!href || href.startsWith('http') || href.startsWith('#')) return;
+        const url = new URL(href, window.location.href);
+        url.searchParams.set('evento', ev);
+        a.setAttribute('href', url.pathname.split('/').pop() + url.search);
+    });
+}
+
+export async function listEventsFromCloud() {
+    try {
+        const snap = await getDocs(collection(db, 'eventos'));
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (!list.some((x) => x.id === 'default')) {
+            list.unshift({ id: 'default', nombre_evento: 'Evento Principal' });
+        }
+        return list;
+    } catch (_) {
+        return [{ id: 'default', nombre_evento: 'Evento Principal' }];
+    }
+}
+
+export function getDoorName() {
+    return localStorage.getItem('acreditaqr_door_name') || 'Puerta Principal';
+}
+
+export function setDoorName(name) {
+    const clean = String(name || '').trim() || 'Puerta Principal';
+    localStorage.setItem('acreditaqr_door_name', clean);
+    return clean;
+}
+
+function getMetaStorageKey(eventId = getCurrentEventId()) {
+    return eventId === 'default' ? 'acreditaqr_event_meta' : `acreditaqr_event_meta_${eventId}`;
+}
+
+export function getEventMeta(eventId = getCurrentEventId()) {
+    try {
+        const saved = localStorage.getItem(getMetaStorageKey(eventId));
         if (saved) {
             return { ...DEFAULT_EVENT_META, ...JSON.parse(saved) };
         }
@@ -78,32 +165,50 @@ export function getEventMeta() {
     return DEFAULT_EVENT_META;
 }
 
-export function saveEventMeta(meta) {
-    const merged = { ...getEventMeta(), ...meta };
-    localStorage.setItem('acreditaqr_event_meta', JSON.stringify(merged));
+export function saveEventMeta(meta, eventId = getCurrentEventId()) {
+    const merged = { ...getEventMeta(eventId), ...meta };
+    localStorage.setItem(getMetaStorageKey(eventId), JSON.stringify(merged));
     return merged;
 }
 
-export async function saveEventMetaToCloud(meta) {
-    const merged = saveEventMeta(meta);
+export async function saveEventMetaToCloud(meta, eventId = getCurrentEventId()) {
+    const merged = saveEventMeta(meta, eventId);
     try {
-        await setDoc(doc(db, 'config', 'evento'), merged, { merge: true });
+        await setDoc(getConfigDocRef(eventId), merged, { merge: true });
+        if (eventId !== 'default') {
+            await setDoc(doc(db, 'eventos', eventId), {
+                nombre_evento: merged.nombre_evento,
+                fecha_evento: merged.fecha_evento,
+                updated_at: new Date().toISOString()
+            }, { merge: true });
+        }
     } catch (e) {
         console.warn('No se pudo sincronizar config en Firestore:', e);
     }
     return merged;
 }
 
-export function syncEventMetaFromCloud(onUpdate) {
+export function syncEventMetaFromCloud(onUpdate, eventId = getCurrentEventId()) {
     try {
-        return onSnapshot(doc(db, 'config', 'evento'), (snap) => {
+        return onSnapshot(getConfigDocRef(eventId), (snap) => {
             if (snap.exists()) {
-                const merged = saveEventMeta(snap.data());
+                const merged = saveEventMeta(snap.data(), eventId);
                 if (onUpdate) onUpdate(merged);
             }
         }, () => {});
     } catch (_) {
         return () => {};
+    }
+}
+
+export function applyEventBranding(meta = getEventMeta()) {
+    const root = document.documentElement;
+    if (meta.color_primario) {
+        root.style.setProperty('--bios-pink', meta.color_primario);
+    }
+    if (meta.color_secundario) {
+        root.style.setProperty('--bios-cyan', meta.color_secundario);
+        root.style.setProperty('--accent', meta.color_secundario);
     }
 }
 
@@ -143,6 +248,9 @@ export function normalizeGuest(raw, docId = '') {
         notas: raw.notas || '',
         restriccion: (raw.restriccion || '').trim(),
         kit_entregado: Boolean(raw.kit_entregado),
+        rsvp_estado: raw.rsvp_estado || 'pendiente',
+        reemplazo_de: (raw.reemplazo_de || '').trim(),
+        ultima_puerta: (raw.ultima_puerta || '').trim(),
         cantidad_acompanantes: acompañantes,
         total_personas,
         personas_ingresadas,

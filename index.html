@@ -370,6 +370,22 @@
                     </div>
                 </div>
 
+                <!-- RSVP & Alergias Alimentarias Card -->
+                <div class="glass-card" id="rsvp-card" style="width:100%; max-width:440px; padding:1rem 1.15rem; margin-bottom:0.85rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.65rem; flex-wrap:wrap;">
+                        <strong style="font-size:0.9rem; color:var(--bios-navy);">Confirmar Asistencia & Menú</strong>
+                        <span id="rsvp-status-pill" class="status-pill pendiente">Pendiente</span>
+                    </div>
+                    <div style="display:flex; gap:0.5rem; margin-bottom:0.7rem;">
+                        <button type="button" id="btn-rsvp-yes" class="btn btn-success" style="flex:1; padding:0.5rem; font-size:0.82rem;">✓ Confirmo asistencia</button>
+                        <button type="button" id="btn-rsvp-no" class="btn btn-ghost" style="flex:1; padding:0.5rem; font-size:0.82rem; border:1px solid #fca5a5; color:#dc2626;">✕ No asistiré</button>
+                    </div>
+                    <div style="display:flex; gap:0.45rem;">
+                        <input type="text" id="rsvp-diet-input" placeholder="¿Alergia o dieta especial? (Ej: Celíaco, Vegano)" style="height:38px; font-size:0.84rem; padding:0.3rem 0.65rem;">
+                        <button type="button" id="btn-rsvp-save-diet" class="btn btn-secondary" style="padding:0.35rem 0.75rem; font-size:0.8rem; white-space:nowrap;">Guardar</button>
+                    </div>
+                </div>
+
                 <!-- Action Buttons Under Boarding Pass -->
                 <div class="ticket-actions">
                     <button type="button" id="btn-download-png" class="btn btn-primary btn-full">
@@ -398,19 +414,28 @@
 
     <script type="module">
         import {
-            db, doc, getDoc, setDoc, collection, query, where, getDocs,
-            getEventMeta, normalizeGuest, generateInviteId,
-            playFeedback, showToast, initNetworkIndicator
+            getDoc, setDoc, updateDoc, query, where, getDocs,
+            getEventMeta, syncEventMetaFromCloud, applyEventBranding,
+            getGuestsCollectionRef, getGuestDocRef, propagateEventLinks,
+            normalizeGuest, generateInviteId, playFeedback, showToast, initNetworkIndicator
         } from './firebase-config.js';
 
         initNetworkIndicator();
+        propagateEventLinks();
 
         // Populate Event Metadata
-        const meta = getEventMeta();
-        document.getElementById('ui-event-title').textContent = meta.nombre_evento;
-        document.getElementById('ui-event-sub').textContent = meta.subtitulo;
-        document.getElementById('ui-event-date').textContent = '📅 ' + meta.fecha_evento;
-        document.getElementById('ui-event-loc').textContent = '📍 ' + meta.ubicacion;
+        let meta = getEventMeta();
+        applyEventBranding(meta);
+        function refreshHeroMeta(m) {
+            meta = m;
+            applyEventBranding(m);
+            document.getElementById('ui-event-title').textContent = m.nombre_evento;
+            document.getElementById('ui-event-sub').textContent = m.subtitulo;
+            document.getElementById('ui-event-date').textContent = '📅 ' + m.fecha_evento;
+            document.getElementById('ui-event-loc').textContent = '📍 ' + m.ubicacion;
+        }
+        refreshHeroMeta(meta);
+        syncEventMetaFromCloud(refreshHeroMeta);
 
         // State
         let currentTicket = null;
@@ -507,7 +532,48 @@
                 colorLight: "#ffffff",
                 correctLevel: QRCode.CorrectLevel.H
             });
+
+            // Sync RSVP & Diet UI
+            const rsvpPill = document.getElementById('rsvp-status-pill');
+            if (guest.rsvp_estado === 'confirmado') {
+                rsvpPill.className = 'status-pill completo';
+                rsvpPill.textContent = '✓ Asistencia Confirmada';
+            } else if (guest.rsvp_estado === 'no_asiste') {
+                rsvpPill.className = 'status-pill pendiente';
+                rsvpPill.textContent = '✕ No Asistirá';
+            } else {
+                rsvpPill.className = 'status-pill parcial';
+                rsvpPill.textContent = '⏳ Por Confirmar';
+            }
+            document.getElementById('rsvp-diet-input').value = guest.restriccion || '';
         }
+
+        document.getElementById('btn-rsvp-yes').addEventListener('click', async () => {
+            if (!currentTicket) return;
+            await updateDoc(getGuestDocRef(currentTicket.id_registro), { rsvp_estado: 'confirmado' });
+            currentTicket.rsvp_estado = 'confirmado';
+            renderBoardingPass(currentTicket);
+            playFeedback('success');
+            showToast('¡Asistencia confirmada! Te esperamos.', 'success');
+        });
+
+        document.getElementById('btn-rsvp-no').addEventListener('click', async () => {
+            if (!currentTicket) return;
+            await updateDoc(getGuestDocRef(currentTicket.id_registro), { rsvp_estado: 'no_asiste' });
+            currentTicket.rsvp_estado = 'no_asiste';
+            renderBoardingPass(currentTicket);
+            playFeedback('click');
+            showToast('Gracias por avisarnos.', 'info');
+        });
+
+        document.getElementById('btn-rsvp-save-diet').addEventListener('click', async () => {
+            if (!currentTicket) return;
+            const val = document.getElementById('rsvp-diet-input').value.trim();
+            await updateDoc(getGuestDocRef(currentTicket.id_registro), { restriccion: val });
+            currentTicket.restriccion = val;
+            playFeedback('success');
+            showToast(val ? 'Requerimiento alimentario guardado' : 'Restricción removida', 'success');
+        });
 
         // Check if URL has ?ticket=INV-... or localStorage has saved ticket
         async function checkInitialTicket() {
@@ -516,7 +582,7 @@
 
             if (ticketIdFromUrl) {
                 try {
-                    const snap = await getDoc(doc(db, "invitados", ticketIdFromUrl.trim().toUpperCase()));
+                    const snap = await getDoc(getGuestDocRef(ticketIdFromUrl.trim().toUpperCase()));
                     if (snap.exists()) {
                         renderBoardingPass(snap.data());
                         return;
@@ -537,7 +603,7 @@
                         banner.style.display = 'flex';
                         document.getElementById('btn-restore-saved').onclick = async () => {
                             try {
-                                const fresh = await getDoc(doc(db, "invitados", saved.id_registro));
+                                const fresh = await getDoc(getGuestDocRef(saved.id_registro));
                                 renderBoardingPass(fresh.exists() ? fresh.data() : saved);
                             } catch (_) {
                                 renderBoardingPass(saved);
@@ -567,7 +633,7 @@
 
             try {
                 // 1. Check if email already registered
-                const q = query(collection(db, "invitados"), where("email_titular", "==", email));
+                const q = query(getGuestsCollectionRef(), where("email_titular", "==", email));
                 const existingSnap = await getDocs(q);
 
                 if (!existingSnap.empty) {
@@ -588,6 +654,7 @@
                     email_titular: email,
                     telefono: telefono,
                     categoria: categoria,
+                    rsvp_estado: 'confirmado',
                     cantidad_acompanantes: acompanantes,
                     total_personas: totalPersonas,
                     personas_ingresadas: 0,
@@ -596,7 +663,7 @@
                     historial_ingresos: []
                 };
 
-                await setDoc(doc(db, "invitados", idRegistro), payload);
+                await setDoc(getGuestDocRef(idRegistro), payload);
 
                 playFeedback('success');
                 showToast('¡Entrada generada y sincronizada en la nube!', 'success');
@@ -623,7 +690,7 @@
 
             try {
                 if (rawQuery.toUpperCase().startsWith('INV-')) {
-                    const snap = await getDoc(doc(db, "invitados", rawQuery.toUpperCase()));
+                    const snap = await getDoc(getGuestDocRef(rawQuery.toUpperCase()));
                     if (snap.exists()) {
                         playFeedback('success');
                         showToast('Entrada recuperada exitosamente', 'success');
@@ -633,7 +700,7 @@
                 }
 
                 // Search by email
-                const q = query(collection(db, "invitados"), where("email_titular", "==", rawQuery.toLowerCase()));
+                const q = query(getGuestsCollectionRef(), where("email_titular", "==", rawQuery.toLowerCase()));
                 const snapList = await getDocs(q);
                 if (!snapList.empty) {
                     playFeedback('success');

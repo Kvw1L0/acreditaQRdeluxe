@@ -609,13 +609,13 @@
 
     <script type="module">
         import {
-            db,
-            doc,
             updateDoc,
-            collection,
             onSnapshot,
             getEventMeta,
             syncEventMetaFromCloud,
+            getGuestsCollectionRef,
+            getGuestDocRef,
+            applyEventBranding,
             normalizeGuest,
             initNetworkIndicator,
             escapeHtml,
@@ -623,7 +623,16 @@
         } from './firebase-config.js';
 
         initNetworkIndicator();
-        syncEventMetaFromCloud();
+        applyEventBranding();
+        syncEventMetaFromCloud((m) => {
+            applyEventBranding(m);
+            if (m.marquesina_url) {
+                document.querySelectorAll('.marquesina-banner').forEach((img) => { img.src = m.marquesina_url; });
+            }
+            if (m.fondo_url) {
+                document.body.style.backgroundImage = `url('${m.fondo_url}')`;
+            }
+        });
 
         const screenSearch = document.getElementById('screen-search');
         const screenMesa = document.getElementById('screen-mesa');
@@ -786,7 +795,7 @@
             // Optional Totem Auto-Accreditation (configured from Dashboard)
             if (meta.auto_acreditacion_totem && guest.personas_ingresadas === 0) {
                 const nowIso = new Date().toISOString();
-                updateDoc(doc(db, 'invitados', guest.id_registro), {
+                updateDoc(getGuestDocRef(guest.id_registro), {
                     personas_ingresadas: 1,
                     ingresado: 1 >= guest.total_personas,
                     fecha_ingreso: nowIso,
@@ -860,7 +869,7 @@
 
         // Subscribe to real-time guest list
         onSnapshot(
-            collection(db, 'invitados'),
+            getGuestsCollectionRef(),
             (snapshot) => {
                 allGuests = snapshot.docs.map((d) => normalizeGuest(d.data(), d.id));
                 isLoaded = true;

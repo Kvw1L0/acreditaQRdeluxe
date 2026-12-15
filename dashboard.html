@@ -474,6 +474,70 @@
             border-color: #7dd3fc;
         }
 
+        /* Visual Floor Plan */
+        .floorplan-stage {
+            position: relative;
+            width: 100%;
+            height: 460px;
+            border-radius: 18px;
+            background:
+                radial-gradient(circle at 50% 10%, rgba(233, 62, 138, 0.1), transparent 45%),
+                linear-gradient(to right, rgba(9, 157, 218, 0.06) 1px, transparent 1px) 0 0 / 40px 40px,
+                linear-gradient(to bottom, rgba(9, 157, 218, 0.06) 1px, transparent 1px) 0 0 / 40px 40px,
+                #ffffff;
+            border: 2px solid var(--bios-gray-light);
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .floorplan-landmark {
+            position: absolute;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            background: var(--bios-navy);
+            color: #fff;
+            pointer-events: none;
+            opacity: 0.85;
+        }
+
+        .floorplan-node {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            min-width: 82px;
+            padding: 0.45rem 0.65rem;
+            border-radius: 14px;
+            background: #ffffff;
+            border: 2px solid var(--bios-cyan);
+            box-shadow: 0 6px 16px rgba(10, 27, 61, 0.12);
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.12s, border-color 0.12s;
+        }
+
+        .floorplan-node:hover {
+            transform: translate(-50%, -50%) scale(1.06);
+        }
+
+        .floorplan-node.selected {
+            border-color: var(--bios-pink);
+            box-shadow: 0 0 0 3px rgba(233, 62, 138, 0.28);
+            z-index: 5;
+        }
+
+        .floorplan-node.full {
+            border-color: #059669;
+            background: #ecfdf5;
+        }
+
+        .floorplan-node.over {
+            border-color: #dc2626;
+            background: #fef2f2;
+        }
+
         @media (max-width: 980px) {
             .kpi-grid { grid-template-columns: repeat(2, 1fr); }
         }
@@ -536,7 +600,13 @@
         <!-- Header & Actions -->
         <div class="dash-header">
             <div>
-                <div class="circus-marquee-badge" style="margin-bottom:0.5rem;">🎪 Centro de Control en Vivo</div>
+                <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.5rem;">
+                    <div class="circus-marquee-badge">🎪 Centro de Control en Vivo</div>
+                    <select id="event-switcher" style="width:auto; padding:0.3rem 0.7rem; font-size:0.78rem; font-weight:700; border-radius:999px;">
+                        <option value="default">Evento Principal</option>
+                    </select>
+                    <button type="button" id="btn-new-event" class="icon-btn" style="border-radius:999px; font-size:0.75rem;">+ Nuevo Evento</button>
+                </div>
                 <h1 id="dash-event-title" style="font-size:1.75rem; font-weight:800; letter-spacing:-0.02em;">
                     Acreditación Oficial
                 </h1>
@@ -550,14 +620,20 @@
                     🔒 Staff Puerta
                 </button>
                 <button type="button" id="btn-open-settings" class="btn btn-secondary">
-                    ⚙️ Configurar Evento
+                    ⚙️ Configurar
                 </button>
                 <label class="btn btn-secondary" id="lbl-import-excel" style="margin:0; cursor:pointer;">
-                    📥 Importar Excel / CSV
+                    📥 Importar Excel
                     <input type="file" id="csv-file-input" accept=".xlsx,.xls,.csv" style="display:none;">
                 </label>
+                <button type="button" id="btn-open-batch-send" class="btn btn-secondary">
+                    📨 Envío Masivo
+                </button>
+                <button type="button" id="btn-plan-b" class="btn btn-secondary" title="Listado imprimible de respaldo">
+                    🖨️ Plan B
+                </button>
                 <button type="button" id="btn-export-csv" class="btn btn-secondary">
-                    📤 Exportar Reporte CSV
+                    📤 CSV
                 </button>
                 <button type="button" id="btn-open-add" class="btn btn-primary">
                     + Nuevo Invitado
@@ -617,6 +693,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="3" r="1.5"/><circle cx="12" cy="21" r="1.5"/><circle cx="3" cy="12" r="1.5"/><circle cx="21" cy="12" r="1.5"/></svg>
                 Monitor de Mesas
             </button>
+            <button type="button" class="dash-tab" data-tab="floorplan">🗺️ Plano del Salón</button>
             <button type="button" class="dash-tab" data-tab="report">📊 Reporte Ejecutivo & Cocina</button>
         </div>
 
@@ -673,6 +750,23 @@
                 </div>
             </div>
             <div id="tables-grid" class="tables-grid"></div>
+        </section>
+
+        <!-- TAB 2.5: Plano del Salón -->
+        <section id="tab-floorplan" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem; flex-wrap:wrap; gap:0.5rem;">
+                <div>
+                    <h2 style="font-size:1.2rem; font-weight:800;">Plano Visual del Salón</h2>
+                    <p style="font-size:0.82rem; color:var(--text-muted);">Haz clic en una mesa para seleccionarla y luego haz clic en el plano para ubicarla.</p>
+                </div>
+                <span id="floorplan-selected-label" class="brand-tag">Ninguna mesa seleccionada</span>
+            </div>
+            <div id="floorplan-stage" class="floorplan-stage">
+                <div class="floorplan-landmark" style="top:12px; left:50%; transform:translateX(-50%);">🎤 Escenario</div>
+                <div class="floorplan-landmark" style="top:48%; left:50%; transform:translate(-50%, -50%); background:var(--bios-pink);">💃 Pista</div>
+                <div class="floorplan-landmark" style="bottom:12px; left:50%; transform:translateX(-50%); background:var(--bios-cyan);">🚪 Acceso Principal</div>
+                <div id="floorplan-nodes"></div>
+            </div>
         </section>
 
         <!-- TAB 3: Reporte Ejecutivo Post-Evento & Cocina -->
@@ -783,6 +877,26 @@
                         <input type="text" id="cfg-pin-admin" required maxlength="8" style="font-family:var(--font-mono);">
                     </div>
                 </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                    <div class="form-group">
+                        <label>Color Primario (White-Label)</label>
+                        <input type="color" id="cfg-color-1" value="#E93E8A" style="height:40px; padding:0.2rem;">
+                    </div>
+                    <div class="form-group">
+                        <label>Color Secundario</label>
+                        <input type="color" id="cfg-color-2" value="#099dda" style="height:40px; padding:0.2rem;">
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                    <div class="form-group">
+                        <label>URL Marquesina (opcional)</label>
+                        <input type="url" id="cfg-marquesina-url" placeholder="https://...">
+                    </div>
+                    <div class="form-group">
+                        <label>URL Fondo (opcional)</label>
+                        <input type="url" id="cfg-fondo-url" placeholder="https://...">
+                    </div>
+                </div>
                 <label style="display:flex; align-items:center; gap:0.55rem; font-size:0.84rem; font-weight:600; margin:0.4rem 0; cursor:pointer;">
                     <input type="checkbox" id="cfg-auto-totem" style="width:auto; height:auto;">
                     Auto-acreditar al consultar mesa en Autoconsulta (Modo Tótem)
@@ -796,6 +910,18 @@
                     <button type="submit" class="btn btn-primary">Guardar y Sincronizar</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL 6: MASS WHATSAPP / EMAIL QUEUE -->
+    <div id="modal-batch-send" class="modal-backdrop">
+        <div class="glass-card modal-box" style="max-width:680px;">
+            <h3 style="font-size:1.25rem; font-weight:800; margin-bottom:0.3rem;">📨 Cola Rápida de Envío de Invitaciones</h3>
+            <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.9rem;">Envía el Boarding Pass QR y mesa asignada a cada invitado pendiente en 1 clic por WhatsApp o Correo.</p>
+            <div id="batch-send-list" style="max-height:340px; overflow-y:auto; display:flex; flex-direction:column; gap:0.45rem; margin-bottom:1rem;"></div>
+            <div style="display:flex; justify-content:flex-end;">
+                <button type="button" id="btn-close-batch" class="btn btn-secondary">Cerrar</button>
+            </div>
         </div>
     </div>
 
@@ -900,23 +1026,61 @@
 
     <script type="module">
         import {
-            db, doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot,
+            setDoc, updateDoc, deleteDoc, onSnapshot,
             getEventMeta, saveEventMetaToCloud, syncEventMetaFromCloud,
+            getCurrentEventId, setCurrentEventId, getGuestsCollectionRef,
+            getGuestDocRef, listEventsFromCloud, propagateEventLinks, applyEventBranding,
             normalizeGuest, generateInviteId, playFeedback, showToast,
             escapeHtml, formatDateTime, initNetworkIndicator, initStaffGuard,
             getStaffRole, requestAdminElevation
         } from './firebase-config.js';
 
         initNetworkIndicator();
+        propagateEventLinks();
+        applyEventBranding();
 
         let guestsList = [];
         let currentFilter = 'all';
         let currentTab = 'guests';
         let searchQuery = '';
         let pendingImportRows = [];
+        let selectedFloorTable = null;
+        let activeUnsubGuests = null;
+
+        async function refreshEventSwitcher() {
+            const switcher = document.getElementById('event-switcher');
+            const currentId = getCurrentEventId();
+            const list = await listEventsFromCloud();
+            switcher.innerHTML = list.map(ev =>
+                `<option value="${escapeHtml(ev.id)}" ${ev.id === currentId ? 'selected' : ''}>${escapeHtml(ev.nombre_evento || ev.id)} (${escapeHtml(ev.id)})</option>`
+            ).join('');
+        }
+        refreshEventSwitcher();
+
+        document.getElementById('event-switcher').addEventListener('change', (e) => {
+            const nextId = setCurrentEventId(e.target.value);
+            const url = new URL(window.location.href);
+            if (nextId === 'default') url.searchParams.delete('evento');
+            else url.searchParams.set('evento', nextId);
+            window.location.href = url.toString();
+        });
+
+        document.getElementById('btn-new-event').addEventListener('click', () => {
+            requestAdminElevation(async () => {
+                const name = prompt('Nombre del nuevo evento (ej: Cena Anual 2027):');
+                if (!name || !name.trim()) return;
+                const slug = name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || ('evento-' + Date.now().toString(36));
+                setCurrentEventId(slug);
+                await saveEventMetaToCloud({ nombre_evento: name.trim() }, slug);
+                const url = new URL(window.location.href);
+                url.searchParams.set('evento', slug);
+                window.location.href = url.toString();
+            });
+        });
 
         function refreshEventHeader() {
             const meta = getEventMeta();
+            applyEventBranding(meta);
             document.getElementById('dash-event-title').textContent = meta.nombre_evento;
             document.getElementById('dash-event-sub').textContent = `${meta.fecha_evento} • ${meta.ubicacion}`;
             document.getElementById('tables-summary-text').textContent =
@@ -926,6 +1090,7 @@
         syncEventMetaFromCloud(() => {
             refreshEventHeader();
             renderTablesMonitor();
+            if (currentTab === 'floorplan') renderFloorPlan();
         });
 
         function updateRoleUI() {
@@ -950,8 +1115,10 @@
                 currentTab = tab.dataset.tab;
                 document.getElementById('tab-guests').style.display = currentTab === 'guests' ? 'block' : 'none';
                 document.getElementById('tab-tables').style.display = currentTab === 'tables' ? 'block' : 'none';
+                document.getElementById('tab-floorplan').style.display = currentTab === 'floorplan' ? 'block' : 'none';
                 document.getElementById('tab-report').style.display = currentTab === 'report' ? 'block' : 'none';
                 if (currentTab === 'tables') renderTablesMonitor();
+                if (currentTab === 'floorplan') renderFloorPlan();
                 if (currentTab === 'report') renderExecutiveReport();
             });
         });
@@ -1047,7 +1214,7 @@
             const nextMesa = prompt('Ingresa el número o nombre de mesa:', currentMesa || '');
             if (nextMesa === null) return;
             try {
-                await updateDoc(doc(db, 'invitados', idRegistro), { mesa: nextMesa.trim() });
+                await updateDoc(getGuestDocRef(idRegistro), { mesa: nextMesa.trim() });
                 playFeedback('success');
                 showToast(nextMesa.trim() ? `Mesa actualizada a "${nextMesa.trim()}"` : 'Mesa removida', 'success');
             } catch (e) {
@@ -1101,12 +1268,18 @@
                         : `<span class="status-pill pendiente">⏳ Pendiente</span>`);
 
                 const lastTime = g.fecha_ingreso
-                    ? `Ingreso: ${formatDateTime(g.fecha_ingreso)}`
+                    ? `Ingreso: ${formatDateTime(g.fecha_ingreso)}${g.ultima_puerta ? ` • ${g.ultima_puerta}` : ''}`
                     : `Reg: ${formatDateTime(g.fecha_registro)}`;
 
                 const mesaCell = g.mesa
                     ? `<span class="brand-tag" style="background:var(--bios-sky); color:var(--bios-navy);">${escapeHtml(g.mesa)}</span>`
                     : `<span style="font-size:0.75rem; color:var(--warning); font-weight:700;">⚠️ Sin mesa</span>`;
+
+                const extraMeta = [
+                    g.kit_entregado ? '🎁 Kit' : '',
+                    g.rsvp_estado === 'confirmado' ? '✓ RSVP' : (g.rsvp_estado === 'no_asiste' ? '✕ No va' : ''),
+                    g.reemplazo_de ? `🔄 Reemplazo` : ''
+                ].filter(Boolean).join(' • ');
 
                 return `
                     <tr>
@@ -1120,6 +1293,7 @@
                             <div style="font-size:0.77rem; color:var(--text-muted);">
                                 ${escapeHtml(g.email_titular || g.telefono || 'Sin contacto')}
                             </div>
+                            ${extraMeta ? `<div style="font-size:0.7rem; color:#059669; font-weight:700;">${escapeHtml(extraMeta)}</div>` : ''}
                         </td>
                         <td>
                             <div style="display:flex; flex-direction:column; gap:0.2rem;">
@@ -1482,11 +1656,148 @@
             showToast('Hoja de Cocina exportada exitosamente', 'success');
         };
 
+        // Render Visual Floor Plan
+        function renderFloorPlan() {
+            const container = document.getElementById('floorplan-nodes');
+            if (!container) return;
+            const meta = getEventMeta();
+            const cap = Math.max(1, Number(meta.capacidad_mesa) || 10);
+            const positions = meta.plano_mesas || {};
+
+            const tablesMap = new Map();
+            guestsList.forEach(g => {
+                const m = (g.mesa || '').trim();
+                if (!m) return;
+                if (!tablesMap.has(m)) tablesMap.set(m, []);
+                tablesMap.get(m).push(g);
+            });
+
+            const sortedTables = Array.from(tablesMap.entries()).sort((a, b) =>
+                a[0].localeCompare(b[0], 'es', { numeric: true })
+            );
+
+            container.innerHTML = sortedTables.map(([mesaName, list], idx) => {
+                const assigned = list.reduce((s, g) => s + g.total_personas, 0);
+                const entered = list.reduce((s, g) => s + g.personas_ingresadas, 0);
+                const pos = positions[mesaName] || {
+                    x: 16 + ((idx % 4) * 22),
+                    y: 22 + (Math.floor(idx / 4) * 24)
+                };
+                const cls = assigned > cap ? 'over' : (assigned === cap ? 'full' : '');
+                const selCls = selectedFloorTable === mesaName ? 'selected' : '';
+                return `
+                    <div class="floorplan-node ${cls} ${selCls}" data-mesa="${escapeHtml(mesaName)}" style="left:${Math.min(92, Math.max(8, pos.x))}%; top:${Math.min(88, Math.max(12, pos.y))}%;">
+                        <div style="font-weight:800; font-size:0.78rem; color:var(--bios-navy);">${escapeHtml(mesaName)}</div>
+                        <div style="font-size:0.68rem; color:var(--text-muted);">${entered}/${assigned} en sala</div>
+                    </div>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.floorplan-node').forEach(node => {
+                node.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedFloorTable = node.dataset.mesa;
+                    document.getElementById('floorplan-selected-label').textContent = `Seleccionada: ${selectedFloorTable} (haz clic en el plano)`;
+                    renderFloorPlan();
+                });
+            });
+        }
+
+        document.getElementById('floorplan-stage').addEventListener('click', async (e) => {
+            if (!selectedFloorTable) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+            const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+            const meta = getEventMeta();
+            const nextPlano = { ...(meta.plano_mesas || {}), [selectedFloorTable]: { x, y } };
+            await saveEventMetaToCloud({ plano_mesas: nextPlano });
+            selectedFloorTable = null;
+            document.getElementById('floorplan-selected-label').textContent = 'Posición guardada ✓';
+            renderFloorPlan();
+        });
+
+        // Plan B Printable Backup (A-Z + Tables)
+        document.getElementById('btn-plan-b').addEventListener('click', () => {
+            const meta = getEventMeta();
+            const sortedAZ = [...guestsList].sort((a, b) => a.nombre_titular.localeCompare(b.nombre_titular, 'es'));
+            const win = window.open('', '_blank');
+            if (!win) {
+                showToast('Permite ventanas emergentes para abrir el Plan B imprimible', 'warning');
+                return;
+            }
+            win.document.write(`
+                <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
+                <title>Plan B — ${escapeHtml(meta.nombre_evento)}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; padding: 20px; color: #111; }
+                    h1 { margin: 0 0 4px; font-size: 18px; }
+                    p { margin: 0 0 14px; font-size: 12px; color: #555; }
+                    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+                    th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+                    th { background: #f3f4f6; }
+                </style></head><body>
+                <h1>Plan B de Recepción — ${escapeHtml(meta.nombre_evento)}</h1>
+                <p>${escapeHtml(meta.fecha_evento)} • ${escapeHtml(meta.ubicacion)} • Total: ${sortedAZ.length} pases</p>
+                <table>
+                    <thead><tr><th>Invitado (A-Z)</th><th>Mesa</th><th>Cupo</th><th>Alergia / Dieta</th><th>Código</th><th>Check</th></tr></thead>
+                    <tbody>
+                        ${sortedAZ.map(g => `
+                            <tr>
+                                <td><strong>${escapeHtml(g.nombre_titular)}</strong></td>
+                                <td>${escapeHtml(g.mesa || 'Sin mesa')}</td>
+                                <td>${g.total_personas}</td>
+                                <td>${escapeHtml(g.restriccion || '—')}</td>
+                                <td>${escapeHtml(g.id_registro)}</td>
+                                <td>${g.personas_ingresadas > 0 ? '✓' : '☐'}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+                <script>window.onload = () => window.print();<\/script>
+                </body></html>
+            `);
+            win.document.close();
+        });
+
+        // Mass WhatsApp / Email Queue Modal
+        const modalBatch = document.getElementById('modal-batch-send');
+        document.getElementById('btn-close-batch').onclick = () => modalBatch.classList.remove('open');
+        document.getElementById('btn-open-batch-send').addEventListener('click', () => {
+            const listEl = document.getElementById('batch-send-list');
+            const meta = getEventMeta();
+            const baseUrl = window.location.href.replace(/dashboard\.html.*$/i, '');
+            const evParam = getCurrentEventId() !== 'default' ? `&evento=${encodeURIComponent(getCurrentEventId())}` : '';
+            const pending = guestsList.filter(g => g.telefono || g.email_titular);
+
+            if (pending.length === 0) {
+                listEl.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:1.5rem;">No hay invitados con teléfono o correo registrado.</p>`;
+            } else {
+                listEl.innerHTML = pending.map(g => {
+                    const ticketUrl = `${baseUrl}index.html?ticket=${encodeURIComponent(g.id_registro)}${evParam}`;
+                    const mailSubject = encodeURIComponent(`Tu Invitación Digital — ${meta.nombre_evento}`);
+                    const mailBody = encodeURIComponent(`Hola ${g.nombre_titular},\n\nTe compartimos tu pase digital para ${meta.nombre_evento} (${meta.fecha_evento}).\n${g.mesa ? `Mesa asignada: ${g.mesa}\n` : ''}Código: ${g.id_registro}\nVer Boarding Pass QR: ${ticketUrl}`);
+                    return `
+                        <div class="table-guest-chip">
+                            <div style="min-width:0;">
+                                <div style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(g.nombre_titular)}</div>
+                                <div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(g.mesa || 'Sin mesa')} • ${escapeHtml(g.telefono || g.email_titular)}</div>
+                            </div>
+                            <div style="display:flex; gap:0.35rem; flex-shrink:0;">
+                                ${g.telefono ? `<a class="icon-btn" href="${escapeHtml(buildWhatsAppUrl(g))}" target="_blank" rel="noopener" style="text-decoration:none;">💬 WhatsApp</a>` : ''}
+                                ${g.email_titular ? `<a class="icon-btn" href="mailto:${encodeURIComponent(g.email_titular)}?subject=${mailSubject}&body=${mailBody}" style="text-decoration:none;">✉️ Email</a>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            modalBatch.classList.add('open');
+        });
+
         async function quickModifyCheckin(idRegistro, mode) {
             const guest = guestsList.find(x => x.id_registro === idRegistro);
             if (!guest) return;
 
-            const docRef = doc(db, "invitados", idRegistro);
+            const docRef = getGuestDocRef(idRegistro);
             const nowIso = new Date().toISOString();
 
             try {
@@ -1496,7 +1807,8 @@
                         personas_ingresadas: nextCount,
                         ingresado: nextCount >= guest.total_personas,
                         fecha_ingreso: nowIso,
-                        historial_ingresos: [...guest.historial_ingresos, { cantidad: 1, fecha: nowIso }]
+                        ultima_puerta: 'Dashboard',
+                        historial_ingresos: [...guest.historial_ingresos, { cantidad: 1, fecha: nowIso, puerta: 'Dashboard' }]
                     });
                     playFeedback('success');
                     showToast(`+1 acreditado para ${guest.nombre_titular} (${nextCount}/${guest.total_personas})`, 'success');
@@ -1506,7 +1818,8 @@
                         personas_ingresadas: guest.total_personas,
                         ingresado: true,
                         fecha_ingreso: nowIso,
-                        historial_ingresos: [...guest.historial_ingresos, { cantidad: delta, fecha: nowIso }]
+                        ultima_puerta: 'Dashboard',
+                        historial_ingresos: [...guest.historial_ingresos, { cantidad: delta, fecha: nowIso, puerta: 'Dashboard' }]
                     });
                     playFeedback('success');
                     showToast(`Grupo completo acreditado: ${guest.nombre_titular}`, 'success');
@@ -1515,6 +1828,7 @@
                         personas_ingresadas: 0,
                         ingresado: false,
                         fecha_ingreso: null,
+                        ultima_puerta: '',
                         historial_ingresos: []
                     });
                     playFeedback('click');
@@ -1536,7 +1850,7 @@
             if (!confirm(`¿Eliminar definitivamente el pase de ${guest.nombre_titular} (${idRegistro})?`)) return;
 
             try {
-                await deleteDoc(doc(db, "invitados", idRegistro));
+                await deleteDoc(getGuestDocRef(idRegistro));
                 playFeedback('click');
                 showToast('Registro eliminado', 'info');
             } catch (e) {
@@ -1553,7 +1867,8 @@
             document.getElementById('preview-people').textContent =
                 `Cupo: ${guest.personas_ingresadas}/${guest.total_personas} personas ingresadas`;
             document.getElementById('preview-code').textContent = guest.id_registro;
-            document.getElementById('preview-open-ticket').href = `index.html?ticket=${encodeURIComponent(guest.id_registro)}`;
+            const evParam = getCurrentEventId() !== 'default' ? `&evento=${encodeURIComponent(getCurrentEventId())}` : '';
+            document.getElementById('preview-open-ticket').href = `index.html?ticket=${encodeURIComponent(guest.id_registro)}${evParam}`;
 
             const box = document.getElementById('preview-qr-box');
             box.innerHTML = '';
@@ -1606,7 +1921,7 @@
             const idRegistro = generateInviteId();
 
             try {
-                await setDoc(doc(db, "invitados", idRegistro), {
+                await setDoc(getGuestDocRef(idRegistro), {
                     id_registro: idRegistro,
                     nombre_titular: nombre,
                     email_titular: email,
@@ -1659,7 +1974,7 @@
             const acomp = Math.max(0, parseInt(document.getElementById('edit-acomp').value, 10) || 0);
             const total = acomp + 1;
             try {
-                await updateDoc(doc(db, 'invitados', id), {
+                await updateDoc(getGuestDocRef(id), {
                     nombre_titular: document.getElementById('edit-nombre').value.trim(),
                     email_titular: document.getElementById('edit-email').value.trim().toLowerCase(),
                     telefono: document.getElementById('edit-tel').value.trim(),
@@ -1680,7 +1995,7 @@
             }
         });
 
-        // Event Settings Modal (Admin only)
+        // Event Settings Modal (Admin only + White-Label)
         const modalSettings = document.getElementById('modal-settings');
         document.getElementById('btn-open-settings').onclick = () => {
             requestAdminElevation(() => {
@@ -1693,6 +2008,10 @@
                 document.getElementById('cfg-loc').value = m.ubicacion;
                 document.getElementById('cfg-pin').value = m.pin_staff;
                 document.getElementById('cfg-pin-admin').value = m.pin_admin || '9999';
+                document.getElementById('cfg-color-1').value = m.color_primario || '#E93E8A';
+                document.getElementById('cfg-color-2').value = m.color_secundario || '#099dda';
+                document.getElementById('cfg-marquesina-url').value = m.marquesina_url || '';
+                document.getElementById('cfg-fondo-url').value = m.fondo_url || '';
                 document.getElementById('cfg-auto-totem').checked = Boolean(m.auto_acreditacion_totem);
                 document.getElementById('cfg-confirm-diet').checked = Boolean(m.confirmar_dieta_autoconsulta);
                 modalSettings.classList.add('open');
@@ -1710,14 +2029,19 @@
                 ubicacion: document.getElementById('cfg-loc').value.trim(),
                 pin_staff: document.getElementById('cfg-pin').value.trim() || '2026',
                 pin_admin: document.getElementById('cfg-pin-admin').value.trim() || '9999',
+                color_primario: document.getElementById('cfg-color-1').value,
+                color_secundario: document.getElementById('cfg-color-2').value,
+                marquesina_url: document.getElementById('cfg-marquesina-url').value.trim(),
+                fondo_url: document.getElementById('cfg-fondo-url').value.trim(),
                 auto_acreditacion_totem: document.getElementById('cfg-auto-totem').checked,
                 confirmar_dieta_autoconsulta: document.getElementById('cfg-confirm-diet').checked
             });
             refreshEventHeader();
+            refreshEventSwitcher();
             renderTablesMonitor();
             modalSettings.classList.remove('open');
             playFeedback('success');
-            showToast('Configuración sincronizada en tiempo real', 'success');
+            showToast('Configuración y branding sincronizados', 'success');
         });
 
         // Export CSV Report
@@ -1739,6 +2063,9 @@
                 'total_personas',
                 'personas_ingresadas',
                 'estado',
+                'kit_entregado',
+                'rsvp_estado',
+                'ultima_puerta',
                 'fecha_registro',
                 'fecha_ingreso'
             ];
@@ -1755,7 +2082,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Reporte-GrupoBios-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.download = `Reporte-${getCurrentEventId()}-${new Date().toISOString().slice(0, 10)}.csv`;
             a.click();
             playFeedback('success');
             showToast('Reporte CSV descargado exitosamente', 'success');
@@ -1930,7 +2257,7 @@
             let imported = 0;
 
             for (const r of toWrite) {
-                await setDoc(doc(db, "invitados", r.id_registro), {
+                await setDoc(getGuestDocRef(r.id_registro), {
                     id_registro: r.id_registro,
                     nombre_titular: r.nombre_titular,
                     email_titular: r.email_titular,
@@ -1959,7 +2286,8 @@
         // Start Real-time Listener after Staff PIN Guard
         initStaffGuard(() => {
             updateRoleUI();
-            onSnapshot(collection(db, "invitados"), (snapshot) => {
+            if (activeUnsubGuests) activeUnsubGuests();
+            activeUnsubGuests = onSnapshot(getGuestsCollectionRef(), (snapshot) => {
                 guestsList = snapshot.docs
                     .map(d => normalizeGuest(d.data(), d.id))
                     .sort((a, b) => (b.fecha_registro || '').localeCompare(a.fecha_registro || ''));
@@ -1967,6 +2295,7 @@
                 updateLiveVipBanner();
                 renderTable();
                 if (currentTab === 'tables') renderTablesMonitor();
+                if (currentTab === 'floorplan') renderFloorPlan();
                 if (currentTab === 'report') renderExecutiveReport();
             });
         });

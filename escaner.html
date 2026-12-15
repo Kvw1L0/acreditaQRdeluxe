@@ -317,6 +317,12 @@
                 </div>
 
                 <div class="hud-toggles">
+                    <button type="button" id="btn-door-name" class="chip-btn" title="Identificador de esta puerta para auditoría">
+                        🚪 Puerta Principal
+                    </button>
+                    <span id="offline-queue-badge" class="chip-btn" style="display:none; background:#fef3c7; border-color:#f59e0b; color:#92400e;">
+                        ⏳ Pendiente de sincronizar
+                    </span>
                     <button type="button" id="toggle-auto" class="chip-btn active" title="Reanudar cámara automáticamente tras validar">
                         ⚡ Auto-Continuo: ON
                     </button>
@@ -356,6 +362,10 @@
 
                 <!-- Operational Alerts: Mesa, Dietary / Notes, Quick Table Assign -->
                 <div id="res-ops-alerts" style="display:none; margin-top:0.65rem; display:flex; flex-direction:column; gap:0.45rem; align-items:center;"></div>
+                <div id="res-kit-replace-bar" style="display:none; margin-top:0.6rem; gap:0.45rem; justify-content:center; flex-wrap:wrap;">
+                    <button type="button" id="btn-toggle-kit" class="btn btn-secondary" style="padding:0.38rem 0.75rem; font-size:0.78rem;">🎁 Kit: Pendiente</button>
+                    <button type="button" id="btn-replace-guest" class="btn btn-secondary" style="padding:0.38rem 0.75rem; font-size:0.78rem;">🔄 Reemplazo</button>
+                </div>
                 <div id="quick-mesa-assign" style="display:none; margin-top:0.6rem; background:rgba(255,255,255,0.12); padding:0.55rem 0.7rem; border-radius:12px;">
                     <div style="font-size:0.74rem; font-weight:700; margin-bottom:0.35rem; color:#fde68a;">⚠️ Invitado sin mesa — Asignar ahora:</div>
                     <div style="display:flex; gap:0.4rem;">
@@ -405,9 +415,14 @@
         <aside class="side-stack">
             <!-- Manual Lookup Card -->
             <div class="glass-card" style="padding:1.35rem;">
-                <h3 style="font-size:1.02rem; font-weight:800; margin-bottom:0.3rem;">Escáner Híbrido / Check-in Manual</h3>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.3rem; flex-wrap:wrap;">
+                    <h3 style="font-size:1.02rem; font-weight:800;">Escáner Híbrido / Check-in</h3>
+                    <button type="button" id="btn-open-walkin" class="btn btn-primary" style="padding:0.35rem 0.7rem; font-size:0.76rem;">
+                        ⚡ Registro Express
+                    </button>
+                </div>
                 <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.9rem;">
-                    Si el invitado no tiene QR o batería, busca por nombre, teléfono, mesa o código `INV-...`
+                    Busca por nombre, teléfono, mesa o código `INV-...`, o registra un walk-in en segundos.
                 </p>
 
                 <div style="display:flex; gap:0.5rem;">
@@ -435,14 +450,66 @@
         </aside>
     </main>
 
+    <!-- WALK-IN EXPRESS MODAL -->
+    <div id="modal-walkin" class="pin-modal-backdrop" style="display:none;">
+        <div class="glass-card pin-modal-card" style="text-align:left; max-width:440px;">
+            <h3 style="font-size:1.2rem; font-weight:800; margin-bottom:0.3rem;">⚡ Registro Express en Puerta</h3>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.9rem;">Registra, asigna mesa disponible y acredita en un solo paso.</p>
+            <form id="walkin-form" style="display:flex; flex-direction:column; gap:0.75rem;">
+                <div>
+                    <label style="font-size:0.8rem; font-weight:700;">Nombre Completo *</label>
+                    <input type="text" id="wi-nombre" required placeholder="Ej. Patricia Silva">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.6rem;">
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:700;">Mesa sugerida (con cupo)</label>
+                        <select id="wi-mesa-select"></select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:700;">O escribir mesa</label>
+                        <input type="text" id="wi-mesa-custom" placeholder="Ej: Mesa 8">
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.6rem;">
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:700;">Categoría</label>
+                        <select id="wi-cat">
+                            <option value="General">General</option>
+                            <option value="VIP">⭐ VIP</option>
+                            <option value="Prensa / Staff">Prensa / Staff</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:700;">Personas que entran</label>
+                        <input type="number" id="wi-people" min="1" max="10" value="1" required>
+                    </div>
+                </div>
+                <div>
+                    <label style="font-size:0.8rem; font-weight:700;">Alergia / Nota</label>
+                    <input type="text" id="wi-diet" placeholder="Opcional...">
+                </div>
+                <div style="display:flex; gap:0.5rem; justify-content:flex-end; margin-top:0.3rem;">
+                    <button type="button" id="btn-close-walkin" class="btn btn-ghost">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar y Acreditar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script type="module">
         import {
-            db, doc, getDoc, updateDoc, collection, onSnapshot,
+            getDoc, setDoc, updateDoc, onSnapshot,
+            getGuestsCollectionRef, getGuestDocRef, getEventMeta,
+            syncEventMetaFromCloud, applyEventBranding, propagateEventLinks,
+            getDoorName, setDoorName, generateInviteId,
             normalizeGuest, playFeedback, showToast, escapeHtml,
             initNetworkIndicator, initStaffGuard
         } from './firebase-config.js';
 
         initNetworkIndicator();
+        propagateEventLinks();
+        applyEventBranding();
+        syncEventMetaFromCloud(applyEventBranding);
 
         // State
         let html5QrcodeScanner = null;
@@ -459,10 +526,32 @@
         const toggleAutoBtn = document.getElementById('toggle-auto');
         const toggleSoundBtn = document.getElementById('toggle-sound');
         const btnTorch = document.getElementById('btn-torch');
+        const btnDoorName = document.getElementById('btn-door-name');
+        const offlineBadge = document.getElementById('offline-queue-badge');
 
-        // Keep real-time cache of guests for instant manual search
-        onSnapshot(collection(db, "invitados"), (snapshot) => {
+        const refreshDoorLabel = () => {
+            btnDoorName.textContent = `🚪 ${getDoorName()}`;
+        };
+        refreshDoorLabel();
+        btnDoorName.addEventListener('click', () => {
+            const next = prompt('Nombre de esta puerta / anfitriona:', getDoorName());
+            if (next !== null) {
+                setDoorName(next);
+                refreshDoorLabel();
+                showToast(`Puerta configurada: ${getDoorName()}`, 'info');
+            }
+        });
+
+        // Keep real-time cache of guests + Offline Pending Writes Indicator
+        onSnapshot(getGuestsCollectionRef(), { includeMetadataChanges: true }, (snapshot) => {
             allGuestsCache = snapshot.docs.map(d => normalizeGuest(d.data(), d.id));
+            const pendingCount = snapshot.docs.filter(d => d.metadata.hasPendingWrites).length;
+            if (snapshot.metadata.hasPendingWrites || pendingCount > 0) {
+                offlineBadge.style.display = 'inline-flex';
+                offlineBadge.textContent = `⏳ ${pendingCount || 1} por sincronizar`;
+            } else {
+                offlineBadge.style.display = 'none';
+            }
             renderManualSearchResults(document.getElementById('manual-search-input').value);
         });
 
@@ -537,20 +626,22 @@
         }
 
         async function commitCheckIn(guest, enteringCount) {
-            const docRef = doc(db, "invitados", guest.id_registro);
+            const docRef = getGuestDocRef(guest.id_registro);
             const newEntered = Math.min(guest.total_personas, guest.personas_ingresadas + enteringCount);
             const isComplete = newEntered >= guest.total_personas;
             const nowIso = new Date().toISOString();
+            const door = getDoorName();
 
             const newHistory = [
                 ...guest.historial_ingresos,
-                { cantidad: enteringCount, fecha: nowIso }
+                { cantidad: enteringCount, fecha: nowIso, puerta: door }
             ];
 
             await updateDoc(docRef, {
                 personas_ingresadas: newEntered,
                 ingresado: isComplete,
                 fecha_ingreso: nowIso,
+                ultima_puerta: door,
                 historial_ingresos: newHistory
             });
 
@@ -563,7 +654,7 @@
                 document.getElementById('result-people').textContent =
                     `+${enteringCount} ${enteringCount === 1 ? 'PERSONA' : 'PERSONAS'}`;
                 document.getElementById('result-msg').textContent =
-                    `Cupo completado (${newEntered}/${guest.total_personas}). Dejar ingresar.`;
+                    `Cupo completado (${newEntered}/${guest.total_personas}) • ${door}`;
                 playFeedback('success');
                 pushScanHistory(guest.nombre_titular, guest.id_registro, 'completo', enteringCount);
             } else {
@@ -573,7 +664,7 @@
                 document.getElementById('result-people').textContent =
                     `ENTRAN ${enteringCount} DE ${guest.total_personas}`;
                 document.getElementById('result-msg').textContent =
-                    `Quedan ${remainingAfter} cupo(s) disponibles en este mismo QR para más tarde.`;
+                    `Quedan ${remainingAfter} cupo(s) disponibles • ${door}`;
                 playFeedback('partial');
                 pushScanHistory(guest.nombre_titular, guest.id_registro, 'parcial', enteringCount);
             }
@@ -601,6 +692,7 @@
             document.getElementById('result-id').textContent = decodedText;
             document.getElementById('res-ops-alerts').style.display = 'none';
             document.getElementById('res-ops-alerts').innerHTML = '';
+            document.getElementById('res-kit-replace-bar').style.display = 'none';
             document.getElementById('quick-mesa-assign').style.display = 'none';
             document.getElementById('group-checkin-box').style.display = 'none';
             document.getElementById('fractional-wrap').style.display = 'none';
@@ -608,7 +700,7 @@
             document.getElementById('result-msg').textContent = "Consultando Firestore...";
 
             try {
-                const docRef = doc(db, "invitados", decodedText);
+                const docRef = getGuestDocRef(decodedText);
                 const docSnap = await getDoc(docRef);
 
                 if (!docSnap.exists()) {
@@ -617,7 +709,7 @@
                     document.getElementById('res-category-pill').innerHTML = '';
                     document.getElementById('result-title').textContent = "QR NO RECONOCIDO";
                     document.getElementById('result-name').textContent = "No figura en el padrón del evento";
-                    document.getElementById('result-msg').textContent = "Verifica el código o regístralo en puerta.";
+                    document.getElementById('result-msg').textContent = "Verifica el código o regístralo con Registro Express.";
                     playFeedback('denied');
                     pushScanHistory('QR Desconocido', decodedText, 'pendiente', 0);
                     return;
@@ -627,6 +719,39 @@
                 document.getElementById('result-name').textContent = guest.nombre_titular;
                 document.getElementById('res-category-pill').innerHTML =
                     `<span class="bp-category-badge ${guest.categoria === 'VIP' ? 'vip' : ''}">${escapeHtml(guest.categoria)}</span>`;
+
+                // Kit Entregado & Reemplazo bar
+                const kitBar = document.getElementById('res-kit-replace-bar');
+                const btnKit = document.getElementById('btn-toggle-kit');
+                const btnReplace = document.getElementById('btn-replace-guest');
+                kitBar.style.display = 'flex';
+                const refreshKitBtn = () => {
+                    btnKit.textContent = guest.kit_entregado ? '🎁 Kit: Entregado ✓' : '🎁 Kit: Pendiente';
+                    btnKit.style.background = guest.kit_entregado ? '#059669' : '';
+                    btnKit.style.color = guest.kit_entregado ? '#fff' : '';
+                };
+                refreshKitBtn();
+                btnKit.onclick = async () => {
+                    const nextVal = !guest.kit_entregado;
+                    await updateDoc(docRef, { kit_entregado: nextVal });
+                    guest.kit_entregado = nextVal;
+                    refreshKitBtn();
+                    playFeedback('click');
+                    showToast(nextVal ? 'Kit marcado como entregado' : 'Entrega de kit revertida', 'info');
+                };
+                btnReplace.onclick = async () => {
+                    const nuevo = prompt(`Ingresa el nombre de quien asiste en reemplazo de ${guest.nombre_titular}:`, '');
+                    if (!nuevo || !nuevo.trim()) return;
+                    const prevName = guest.nombre_titular;
+                    await updateDoc(docRef, {
+                        nombre_titular: nuevo.trim(),
+                        reemplazo_de: guest.reemplazo_de || prevName
+                    });
+                    guest.nombre_titular = nuevo.trim();
+                    document.getElementById('result-name').textContent = guest.nombre_titular;
+                    playFeedback('success');
+                    showToast(`Reemplazo registrado: ${guest.nombre_titular} (por ${prevName})`, 'success');
+                };
 
                 // Operational Alerts (Mesa + Dietary/Notes)
                 const opsEl = document.getElementById('res-ops-alerts');
@@ -650,6 +775,9 @@
                         playFeedback('success');
                         showToast(`Mesa "${val}" asignada a ${guest.nombre_titular}`, 'success');
                     };
+                }
+                if (guest.reemplazo_de) {
+                    alertsHtml.push(`<span class="brand-tag" style="background:rgba(59,130,246,0.25); color:#dbeafe;">🔄 Reemplazo de ${escapeHtml(guest.reemplazo_de)}</span>`);
                 }
                 const noteText = [guest.restriccion, guest.notas].filter(Boolean).join(' • ');
                 if (noteText) {
@@ -830,6 +958,63 @@
             if (!val) return;
             isProcessing = false;
             processCodeValidation(val);
+        });
+
+        // Walk-in Express (Auto-suggest tables with free seats)
+        const modalWalkin = document.getElementById('modal-walkin');
+        const wiSelect = document.getElementById('wi-mesa-select');
+        document.getElementById('btn-open-walkin').addEventListener('click', () => {
+            const cap = Number(getEventMeta().capacidad_mesa) || 10;
+            const tableCounts = {};
+            allGuestsCache.forEach(g => {
+                if (g.mesa) tableCounts[g.mesa] = (tableCounts[g.mesa] || 0) + g.total_personas;
+            });
+            const freeTables = Object.entries(tableCounts)
+                .filter(([, count]) => count < cap)
+                .sort((a, b) => (cap - b[1]) - (cap - a[1]));
+
+            wiSelect.innerHTML = `<option value="">-- Elegir mesa --</option>` +
+                freeTables.map(([m, c]) => `<option value="${escapeHtml(m)}">${escapeHtml(m)} (${cap - c} libres)</option>`).join('');
+            document.getElementById('wi-mesa-custom').value = '';
+            modalWalkin.style.display = 'flex';
+        });
+        document.getElementById('btn-close-walkin').addEventListener('click', () => {
+            modalWalkin.style.display = 'none';
+        });
+        document.getElementById('walkin-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nombre = document.getElementById('wi-nombre').value.trim();
+            const mesa = document.getElementById('wi-mesa-custom').value.trim() || wiSelect.value;
+            const categoria = document.getElementById('wi-cat').value;
+            const people = Math.max(1, parseInt(document.getElementById('wi-people').value, 10) || 1);
+            const restriccion = document.getElementById('wi-diet').value.trim();
+            const idRegistro = generateInviteId();
+            const nowIso = new Date().toISOString();
+            const door = getDoorName();
+
+            await setDoc(getGuestDocRef(idRegistro), {
+                id_registro: idRegistro,
+                nombre_titular: nombre,
+                email_titular: '',
+                telefono: '',
+                categoria,
+                mesa,
+                restriccion,
+                rsvp_estado: 'confirmado',
+                cantidad_acompanantes: people - 1,
+                total_personas: people,
+                personas_ingresadas: people,
+                ingresado: true,
+                ultima_puerta: door,
+                fecha_registro: nowIso,
+                fecha_ingreso: nowIso,
+                historial_ingresos: [{ cantidad: people, fecha: nowIso, puerta: door, origen: 'walk-in' }]
+            });
+            modalWalkin.style.display = 'none';
+            e.target.reset();
+            playFeedback('success');
+            pushScanHistory(`${nombre} (Walk-in)`, idRegistro, 'completo', people);
+            showToast(`Walk-in acreditado: ${nombre} (${mesa || 'Sin mesa'})`, 'success');
         });
 
         // Initialize Camera after Staff PIN Guard unlocks
