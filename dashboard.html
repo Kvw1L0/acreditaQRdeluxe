@@ -339,6 +339,66 @@
             transition: height 0.35s ease;
         }
 
+        /* Live VIP / Allergy Alert Strip */
+        .live-alert-strip {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.7rem 1.15rem;
+            margin-bottom: 1.1rem;
+            border-radius: 14px;
+            background: linear-gradient(90deg, rgba(233, 62, 138, 0.12), rgba(245, 158, 11, 0.14), rgba(9, 157, 218, 0.12));
+            border: 1.5px solid var(--circus-gold-light);
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: var(--bios-navy);
+            animation: fadeSlide 0.3s ease;
+        }
+
+        .live-alert-strip.visible {
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Semantic Dietary / Allergy Pills */
+        .diet-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.22rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.73rem;
+            font-weight: 700;
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+            white-space: nowrap;
+        }
+
+        .diet-pill.allergy {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #fca5a5;
+        }
+
+        .diet-pill.vegan {
+            background: #d1fae5;
+            color: #065f46;
+            border-color: #6ee7b7;
+        }
+
+        .diet-pill.lactose {
+            background: #e0f2fe;
+            color: #075985;
+            border-color: #7dd3fc;
+        }
+
         @media (max-width: 980px) {
             .kpi-grid { grid-template-columns: repeat(2, 1fr); }
         }
@@ -430,6 +490,12 @@
             </div>
         </div>
 
+        <!-- Live VIP / Special Diet Arrival Strip -->
+        <div id="live-vip-banner" class="live-alert-strip">
+            <span id="live-vip-text"></span>
+            <span style="font-size:0.74rem; color:var(--text-muted);" id="live-vip-time"></span>
+        </div>
+
         <!-- KPI Summary Grid -->
         <div class="kpi-grid">
             <div class="glass-card kpi-card">
@@ -451,9 +517,9 @@
             </div>
 
             <div class="glass-card kpi-card">
-                <div class="kpi-label">Tasa de Asistencia Real</div>
+                <div class="kpi-label">Alertas Operativas</div>
                 <div class="kpi-value" id="kpi-attendance-pct" style="color:#fbbf24;">0%</div>
-                <div class="kpi-sub" id="kpi-partial-groups">0 grupos con ingreso parcial</div>
+                <div class="kpi-sub" id="kpi-partial-groups">0 dietas · 0 sin mesa</div>
             </div>
         </div>
 
@@ -473,7 +539,7 @@
         <div class="dash-tabs">
             <button type="button" class="dash-tab active" data-tab="guests">📋 Lista de Invitados</button>
             <button type="button" class="dash-tab" data-tab="tables">🪑 Monitor de Mesas</button>
-            <button type="button" class="dash-tab" data-tab="report">📊 Reporte Ejecutivo</button>
+            <button type="button" class="dash-tab" data-tab="report">📊 Reporte Ejecutivo & Cocina</button>
         </div>
 
         <!-- TAB 1: Interactive Guests Data Table -->
@@ -486,10 +552,11 @@
                     <button type="button" class="filter-pill" data-filter="completo">✓ Acreditados</button>
                     <button type="button" class="filter-pill" data-filter="VIP">⭐ Sólo VIP</button>
                     <button type="button" class="filter-pill" data-filter="sin_mesa">⚠️ Sin Mesa</button>
+                    <button type="button" class="filter-pill" data-filter="alergias">🍽️ Alergias / Dietas</button>
                 </div>
 
                 <div style="min-width:280px; flex:1; max-width:380px;">
-                    <input type="search" id="table-search" placeholder="🔍 Filtrar por nombre, mesa, correo o INV-...">
+                    <input type="search" id="table-search" placeholder="🔍 Filtrar por nombre, mesa, alergia o INV-...">
                 </div>
             </div>
 
@@ -499,7 +566,8 @@
                         <tr>
                             <th>Código ID</th>
                             <th>Titular & Contacto</th>
-                            <th>Mesa</th>
+                            <th>Mesa / Sector</th>
+                            <th>Alergia / Dieta</th>
                             <th>Categoría</th>
                             <th>Aforo</th>
                             <th>Estado</th>
@@ -509,7 +577,7 @@
                     </thead>
                     <tbody id="guests-tbody">
                         <tr>
-                            <td colspan="8" style="text-align:center; padding:2.5rem; color:var(--text-muted);">
+                            <td colspan="9" style="text-align:center; padding:2.5rem; color:var(--text-muted);">
                                 Cargando padrón de invitados en tiempo real...
                             </td>
                         </tr>
@@ -529,14 +597,17 @@
             <div id="tables-grid" class="tables-grid"></div>
         </section>
 
-        <!-- TAB 3: Reporte Ejecutivo Post-Evento -->
+        <!-- TAB 3: Reporte Ejecutivo Post-Evento & Cocina -->
         <section id="tab-report" style="display:none;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.75rem;">
                 <div>
-                    <h2 style="font-size:1.2rem; font-weight:800;">Reporte Ejecutivo del Evento</h2>
-                    <p style="font-size:0.82rem; color:var(--text-muted);">Métricas de asistencia real, curva horaria y ocupación</p>
+                    <h2 style="font-size:1.2rem; font-weight:800;">Reporte Ejecutivo & Hoja de Cocina</h2>
+                    <p style="font-size:0.82rem; color:var(--text-muted);">Métricas de asistencia real, curva horaria y detalle de alergias por mesa</p>
                 </div>
-                <button type="button" id="btn-print-report" class="btn btn-primary">🖨️ Imprimir / Guardar PDF</button>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                    <button type="button" id="btn-export-catering" class="btn btn-secondary">🍽️ Exportar Hoja de Cocina CSV</button>
+                    <button type="button" id="btn-print-report" class="btn btn-primary">🖨️ Imprimir / Guardar PDF</button>
+                </div>
             </div>
             <div id="report-container" class="report-grid"></div>
         </section>
@@ -561,11 +632,17 @@
                         <input type="tel" id="add-tel" placeholder="+56912345678">
                     </div>
                 </div>
-                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.75rem;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
                     <div class="form-group">
                         <label>Mesa</label>
                         <input type="text" id="add-mesa" placeholder="Ej: Mesa 5">
                     </div>
+                    <div class="form-group">
+                        <label>Sector / Zona</label>
+                        <input type="text" id="add-sector" placeholder="Ej: Cerca del escenario">
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
                     <div class="form-group">
                         <label>Categoría</label>
                         <select id="add-categoria">
@@ -580,8 +657,8 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Restricción Alimentaria / Notas</label>
-                    <input type="text" id="add-nota" placeholder="Ej: Celíaco, entregar kit VIP...">
+                    <label>Alergia / Restricción Alimentaria</label>
+                    <input type="text" id="add-nota" placeholder="Ej: Celíaco, Vegano, Alergia nueces...">
                 </div>
                 <div style="display:flex; justify-content:flex-end; gap:0.6rem; margin-top:0.75rem;">
                     <button type="button" class="btn btn-ghost" id="btn-close-add">Cancelar</button>
@@ -628,13 +705,77 @@
                         <input type="text" id="cfg-pin-admin" required maxlength="8" style="font-family:var(--font-mono);">
                     </div>
                 </div>
-                <label style="display:flex; align-items:center; gap:0.55rem; font-size:0.84rem; font-weight:600; margin:0.5rem 0 1rem; cursor:pointer;">
+                <label style="display:flex; align-items:center; gap:0.55rem; font-size:0.84rem; font-weight:600; margin:0.4rem 0; cursor:pointer;">
                     <input type="checkbox" id="cfg-auto-totem" style="width:auto; height:auto;">
                     Auto-acreditar al consultar mesa en Autoconsulta (Modo Tótem)
+                </label>
+                <label style="display:flex; align-items:center; gap:0.55rem; font-size:0.84rem; font-weight:600; margin:0.4rem 0 1rem; cursor:pointer;">
+                    <input type="checkbox" id="cfg-confirm-diet" style="width:auto; height:auto;">
+                    Mostrar confirmación de menú especial en Autoconsulta
                 </label>
                 <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
                     <button type="button" class="btn btn-ghost" id="btn-close-settings">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Guardar y Sincronizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 5: FULL EDIT GUEST MODAL -->
+    <div id="modal-edit-guest" class="modal-backdrop">
+        <div class="glass-card modal-box">
+            <h3 style="font-size:1.25rem; font-weight:800; margin-bottom:1rem;">Ficha del Invitado</h3>
+            <form id="dash-edit-form">
+                <input type="hidden" id="edit-id">
+                <div class="form-group">
+                    <label>Nombre Completo *</label>
+                    <input type="text" id="edit-nombre" required>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                    <div class="form-group">
+                        <label>Correo Electrónico</label>
+                        <input type="email" id="edit-email">
+                    </div>
+                    <div class="form-group">
+                        <label>Teléfono / WhatsApp</label>
+                        <input type="tel" id="edit-tel">
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                    <div class="form-group">
+                        <label>Mesa</label>
+                        <input type="text" id="edit-mesa" placeholder="Ej: Mesa 5">
+                    </div>
+                    <div class="form-group">
+                        <label>Sector / Zona</label>
+                        <input type="text" id="edit-sector" placeholder="Ej: Ala Norte">
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                    <div class="form-group">
+                        <label>Categoría</label>
+                        <select id="edit-categoria">
+                            <option value="VIP">⭐ VIP</option>
+                            <option value="General">🎫 General</option>
+                            <option value="Prensa / Staff">🎙️ Prensa / Staff</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Acompañantes (+)</label>
+                        <input type="number" id="edit-acomp" min="0" max="20" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Alergia / Restricción Alimentaria</label>
+                    <input type="text" id="edit-restriccion" placeholder="Ej: Celíaco, Vegano, Alergia maní...">
+                </div>
+                <div class="form-group">
+                    <label>Notas Adicionales</label>
+                    <input type="text" id="edit-notas" placeholder="Observaciones de protocolo o kit...">
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:0.6rem; margin-top:0.75rem;">
+                    <button type="button" class="btn btn-ghost" id="btn-close-edit">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar Cambios</button>
                 </div>
             </form>
         </div>
@@ -737,19 +878,62 @@
             });
         });
 
+        function formatDietBadge(restriccion) {
+            const raw = String(restriccion || '').trim();
+            if (!raw) return '<span style="font-size:0.75rem; color:var(--text-muted);">—</span>';
+            const lower = raw.toLowerCase();
+            let cls = 'diet-pill';
+            let icon = '🍽️';
+            if (lower.includes('celiac') || lower.includes('gluten')) {
+                icon = '🌾';
+            } else if (lower.includes('alerg') || lower.includes('mani') || lower.includes('nuez') || lower.includes('marisc')) {
+                cls += ' allergy';
+                icon = '🥜';
+            } else if (lower.includes('vegan') || lower.includes('vegetar')) {
+                cls += ' vegan';
+                icon = '🌱';
+            } else if (lower.includes('lactos') || lower.includes('leche')) {
+                cls += ' lactose';
+                icon = '🥛';
+            }
+            return `<span class="${cls}" title="${escapeHtml(raw)}">${icon} ${escapeHtml(raw)}</span>`;
+        }
+
+        function updateLiveVipBanner() {
+            const banner = document.getElementById('live-vip-banner');
+            if (!banner) return;
+            const recentSpecial = guestsList
+                .filter(g => g.personas_ingresadas > 0 && g.fecha_ingreso && (g.categoria === 'VIP' || g.restriccion))
+                .sort((a, b) => (b.fecha_ingreso || '').localeCompare(a.fecha_ingreso || ''))[0];
+
+            if (!recentSpecial) {
+                banner.classList.remove('visible');
+                return;
+            }
+            const mesaInfo = recentSpecial.mesa ? `Mesa ${recentSpecial.mesa}` : 'Sin mesa';
+            const dietInfo = recentSpecial.restriccion ? ` • 🍽️ ${recentSpecial.restriccion}` : '';
+            const catIcon = recentSpecial.categoria === 'VIP' ? '⭐ VIP' : '🍽️ Dieta Especial';
+            document.getElementById('live-vip-text').textContent =
+                `${catIcon} en sala: ${recentSpecial.nombre_titular} (${mesaInfo}${dietInfo})`;
+            document.getElementById('live-vip-time').textContent = formatDateTime(recentSpecial.fecha_ingreso);
+            banner.classList.add('visible');
+        }
+
         // Update KPIs & Progress Bar
         function updateAnalytics() {
             const totalQrs = guestsList.length;
             let totalPeople = 0;
             let enteredPeople = 0;
             let vipCount = 0;
-            let partialGroups = 0;
+            let dietCount = 0;
+            let noMesaCount = 0;
 
             guestsList.forEach(g => {
                 totalPeople += g.total_personas;
                 enteredPeople += g.personas_ingresadas;
                 if (g.categoria === 'VIP') vipCount++;
-                if (g.estado === 'parcial') partialGroups++;
+                if (g.restriccion) dietCount++;
+                if (!g.mesa) noMesaCount++;
             });
 
             const pendingPeople = Math.max(0, totalPeople - enteredPeople);
@@ -763,7 +947,8 @@
             document.getElementById('kpi-entered-people').textContent = enteredPeople;
             document.getElementById('kpi-pending-people').textContent = `${pendingPeople} personas por llegar`;
             document.getElementById('kpi-attendance-pct').textContent = `${pct}%`;
-            document.getElementById('kpi-partial-groups').textContent = `${partialGroups} grupos con ingreso parcial`;
+            document.getElementById('kpi-partial-groups').textContent =
+                `🍽️ ${dietCount} dietas • ⚠️ ${noMesaCount} sin mesa`;
 
             document.getElementById('progress-label').textContent = `${enteredPeople} / ${totalPeople} personas acreditadas (${pct}%)`;
             document.getElementById('bar-complete').style.width = `${pct}%`;
@@ -804,6 +989,7 @@
                 if (currentFilter === 'completo' && g.estado !== 'completo') return false;
                 if (currentFilter === 'VIP' && g.categoria !== 'VIP') return false;
                 if (currentFilter === 'sin_mesa' && Boolean(g.mesa)) return false;
+                if (currentFilter === 'alergias' && !g.restriccion) return false;
 
                 if (q) {
                     return (
@@ -811,6 +997,7 @@
                         g.email_titular.toLowerCase().includes(q) ||
                         g.id_registro.toLowerCase().includes(q) ||
                         g.mesa.toLowerCase().includes(q) ||
+                        g.restriccion.toLowerCase().includes(q) ||
                         g.telefono.toLowerCase().includes(q)
                     );
                 }
@@ -820,7 +1007,7 @@
             if (filtered.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="8" style="text-align:center; padding:2.5rem; color:var(--text-muted);">
+                        <td colspan="9" style="text-align:center; padding:2.5rem; color:var(--text-muted);">
                             No hay invitados que coincidan con el filtro actual.
                         </td>
                     </tr>
@@ -857,11 +1044,15 @@
                             </div>
                         </td>
                         <td>
-                            <div style="display:flex; align-items:center; gap:0.35rem;">
-                                ${mesaCell}
-                                <button type="button" class="icon-btn act-edit-mesa" data-id="${escapeHtml(g.id_registro)}" title="Asignar / cambiar mesa" style="padding:0.2rem 0.45rem;">✏️</button>
+                            <div style="display:flex; flex-direction:column; gap:0.2rem;">
+                                <div style="display:flex; align-items:center; gap:0.35rem;">
+                                    ${mesaCell}
+                                    <button type="button" class="icon-btn act-edit-mesa" data-id="${escapeHtml(g.id_registro)}" title="Asignar / cambiar mesa" style="padding:0.2rem 0.45rem;">✏️</button>
+                                </div>
+                                ${g.sector ? `<span style="font-size:0.71rem; color:var(--text-muted);">📍 ${escapeHtml(g.sector)}</span>` : ''}
                             </div>
                         </td>
+                        <td>${formatDietBadge(g.restriccion)}</td>
                         <td>
                             <span class="bp-category-badge ${g.categoria === 'VIP' ? 'vip' : ''}" style="font-size:0.68rem;">
                                 ${escapeHtml(g.categoria)}
@@ -889,6 +1080,9 @@
                                         ↺ Reset
                                     </button>
                                 ` : '')}
+                                <button type="button" class="icon-btn act-edit-full" data-id="${escapeHtml(g.id_registro)}" title="Editar ficha completa">
+                                    Ficha
+                                </button>
                                 <a class="icon-btn" href="${escapeHtml(buildWhatsAppUrl(g))}" target="_blank" rel="noopener" title="Enviar invitación por WhatsApp" style="text-decoration:none;">
                                     💬
                                 </a>
@@ -912,6 +1106,9 @@
                     const g = guestsList.find(x => x.id_registro === btn.dataset.id);
                     assignTableQuick(btn.dataset.id, g?.mesa || '');
                 };
+            });
+            tbody.querySelectorAll('.act-edit-full').forEach(btn => {
+                btn.onclick = () => openEditModal(btn.dataset.id);
             });
             tbody.querySelectorAll('.act-checkin-one').forEach(btn => {
                 btn.onclick = () => quickModifyCheckin(btn.dataset.id, 'plus_one');
@@ -987,6 +1184,8 @@
             sortedTables.forEach(([mesaName, list]) => {
                 const assignedPeople = list.reduce((s, g) => s + g.total_personas, 0);
                 const enteredPeople = list.reduce((s, g) => s + g.personas_ingresadas, 0);
+                const dietGuests = list.filter(g => Boolean(g.restriccion));
+                const sectorName = list.find(g => g.sector)?.sector || '';
                 const isOver = assignedPeople > cap;
                 const isFull = assignedPeople === cap;
                 const pct = Math.min(100, Math.round((assignedPeople / cap) * 100));
@@ -1000,11 +1199,15 @@
                 cardsHtml.push(`
                     <div class="glass-card table-card ${isOver ? 'overbooked' : ''}">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
-                            <strong style="font-size:1.05rem;">🪑 ${escapeHtml(mesaName)}</strong>
+                            <div>
+                                <strong style="font-size:1.05rem;">🪑 ${escapeHtml(mesaName)}</strong>
+                                ${sectorName ? `<div style="font-size:0.72rem; color:var(--text-muted);">📍 ${escapeHtml(sectorName)}</div>` : ''}
+                            </div>
                             ${statusTag}
                         </div>
-                        <div style="font-size:0.78rem; color:var(--text-muted);">
-                            En sala ahora: <strong>${enteredPeople}</strong> de ${assignedPeople} asignados
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; flex-wrap:wrap; font-size:0.78rem; color:var(--text-muted);">
+                            <span>En sala: <strong>${enteredPeople}</strong> / ${assignedPeople}</span>
+                            ${dietGuests.length > 0 ? `<span class="diet-pill">🍽️ ${dietGuests.length} ${dietGuests.length === 1 ? 'menú especial' : 'menús especiales'}</span>` : ''}
                         </div>
                         <div class="progress-track" style="height:8px; margin-top:0;">
                             <div class="progress-fill-complete" style="width:${pct}%; background:${isOver ? 'var(--danger)' : ''};"></div>
@@ -1014,6 +1217,7 @@
                                 <div class="table-guest-chip">
                                     <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
                                         ${g.estado === 'completo' ? '✓' : '⏳'} ${escapeHtml(g.nombre_titular)} (${g.personas_ingresadas}/${g.total_personas})
+                                        ${g.restriccion ? `<span style="color:#b45309; font-weight:700;">• 🍽️ ${escapeHtml(g.restriccion)}</span>` : ''}
                                     </span>
                                     <button type="button" class="icon-btn btn-assign-mesa-chip" data-id="${escapeHtml(g.id_registro)}" data-mesa="${escapeHtml(mesaName)}" style="padding:0.2rem 0.45rem; font-size:0.7rem;">
                                         Mover
@@ -1031,7 +1235,7 @@
             });
         }
 
-        // Render Executive Post-Event Report
+        // Render Executive Post-Event Report & Catering Summary
         function renderExecutiveReport() {
             const container = document.getElementById('report-container');
             if (!container) return;
@@ -1067,6 +1271,14 @@
                 catMap[c].entered += g.personas_ingresadas;
             });
 
+            // Catering / Dietary breakdown
+            const dietMap = {};
+            const dietGuests = guestsList.filter(g => Boolean(g.restriccion));
+            dietGuests.forEach(g => {
+                const key = g.restriccion.trim();
+                dietMap[key] = (dietMap[key] || 0) + 1;
+            });
+
             const sinMesaCount = guestsList.filter(g => !g.mesa).length;
 
             container.innerHTML = `
@@ -1078,7 +1290,8 @@
                     </p>
                     <div style="font-size:0.82rem; color:var(--text-muted);">
                         • Total pases emitidos: <strong>${guestsList.length}</strong><br>
-                        • Invitados sin mesa asignada: <strong>${sinMesaCount}</strong>
+                        • Invitados sin mesa asignada: <strong>${sinMesaCount}</strong><br>
+                        • Menús especiales / alergias: <strong>${dietGuests.length}</strong>
                     </div>
                 </div>
 
@@ -1117,10 +1330,56 @@
                         }).join('')}
                     </div>
                 </div>
+
+                <div class="glass-card" style="padding:1.35rem;">
+                    <div class="kpi-label">Resumen de Cocina & Alergias</div>
+                    ${dietGuests.length === 0
+                        ? `<p style="font-size:0.85rem; color:var(--text-muted); padding:1.5rem 0; text-align:center;">Sin restricciones alimentarias registradas.</p>`
+                        : `<div style="display:flex; flex-direction:column; gap:0.45rem; margin-top:0.65rem;">
+                            ${Object.entries(dietMap).sort((a, b) => b[1] - a[1]).map(([label, count]) => `
+                                <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.84rem;">
+                                    ${formatDietBadge(label)}
+                                    <strong>${count} ${count === 1 ? 'invitado' : 'invitados'}</strong>
+                                </div>
+                            `).join('')}
+                        </div>`
+                    }
+                </div>
             `;
         }
 
         document.getElementById('btn-print-report').onclick = () => window.print();
+
+        document.getElementById('btn-export-catering').onclick = () => {
+            const dietGuests = guestsList
+                .filter(g => Boolean(g.restriccion))
+                .sort((a, b) => (a.mesa || 'ZZZ').localeCompare(b.mesa || 'ZZZ', 'es', { numeric: true }));
+
+            if (dietGuests.length === 0) {
+                showToast('No hay invitados con alergias o menús especiales registrados', 'warning');
+                return;
+            }
+            const headers = ['Mesa', 'Sector', 'Invitado', 'Alergia_Dieta', 'Estado_en_Sala', 'Notas'];
+            const rows = [headers.join(',')];
+            dietGuests.forEach(g => {
+                const vals = [
+                    g.mesa || 'Sin mesa',
+                    g.sector || '',
+                    g.nombre_titular,
+                    g.restriccion,
+                    g.personas_ingresadas > 0 ? 'En sala' : 'Pendiente',
+                    g.notas || ''
+                ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+                rows.push(vals.join(','));
+            });
+            const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Hoja-Cocina-Alergias-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            playFeedback('success');
+            showToast('Hoja de Cocina exportada exitosamente', 'success');
+        };
 
         async function quickModifyCheckin(idRegistro, mode) {
             const guest = guestsList.find(x => x.id_registro === idRegistro);
@@ -1239,6 +1498,7 @@
             const email = document.getElementById('add-email').value.trim().toLowerCase();
             const telefono = document.getElementById('add-tel').value.trim();
             const mesa = document.getElementById('add-mesa').value.trim();
+            const sector = document.getElementById('add-sector').value.trim();
             const categoria = document.getElementById('add-categoria').value;
             const acomp = parseInt(document.getElementById('add-acomp').value, 10) || 0;
             const restriccion = document.getElementById('add-nota').value.trim();
@@ -1251,6 +1511,7 @@
                     email_titular: email,
                     telefono,
                     mesa,
+                    sector,
                     restriccion,
                     categoria,
                     cantidad_acompanantes: acomp,
@@ -1269,6 +1530,55 @@
             }
         });
 
+        // Full Edit Guest Modal
+        const modalEdit = document.getElementById('modal-edit-guest');
+        document.getElementById('btn-close-edit').onclick = () => modalEdit.classList.remove('open');
+
+        function openEditModal(idRegistro) {
+            const g = guestsList.find(x => x.id_registro === idRegistro);
+            if (!g) return;
+            document.getElementById('edit-id').value = g.id_registro;
+            document.getElementById('edit-nombre').value = g.nombre_titular;
+            document.getElementById('edit-email').value = g.email_titular;
+            document.getElementById('edit-tel').value = g.telefono;
+            document.getElementById('edit-mesa').value = g.mesa;
+            document.getElementById('edit-sector').value = g.sector || '';
+            document.getElementById('edit-categoria').value = g.categoria;
+            document.getElementById('edit-acomp').value = g.cantidad_acompanantes;
+            document.getElementById('edit-restriccion').value = g.restriccion;
+            document.getElementById('edit-notas').value = g.notas;
+            modalEdit.classList.add('open');
+        }
+
+        document.getElementById('dash-edit-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const g = guestsList.find(x => x.id_registro === id);
+            if (!g) return;
+            const acomp = Math.max(0, parseInt(document.getElementById('edit-acomp').value, 10) || 0);
+            const total = acomp + 1;
+            try {
+                await updateDoc(doc(db, 'invitados', id), {
+                    nombre_titular: document.getElementById('edit-nombre').value.trim(),
+                    email_titular: document.getElementById('edit-email').value.trim().toLowerCase(),
+                    telefono: document.getElementById('edit-tel').value.trim(),
+                    mesa: document.getElementById('edit-mesa').value.trim(),
+                    sector: document.getElementById('edit-sector').value.trim(),
+                    categoria: document.getElementById('edit-categoria').value,
+                    cantidad_acompanantes: acomp,
+                    total_personas: total,
+                    ingresado: g.personas_ingresadas >= total,
+                    restriccion: document.getElementById('edit-restriccion').value.trim(),
+                    notas: document.getElementById('edit-notas').value.trim()
+                });
+                modalEdit.classList.remove('open');
+                playFeedback('success');
+                showToast('Ficha actualizada', 'success');
+            } catch (err) {
+                showToast('Error al actualizar ficha', 'error');
+            }
+        });
+
         // Event Settings Modal (Admin only)
         const modalSettings = document.getElementById('modal-settings');
         document.getElementById('btn-open-settings').onclick = () => {
@@ -1283,6 +1593,7 @@
                 document.getElementById('cfg-pin').value = m.pin_staff;
                 document.getElementById('cfg-pin-admin').value = m.pin_admin || '9999';
                 document.getElementById('cfg-auto-totem').checked = Boolean(m.auto_acreditacion_totem);
+                document.getElementById('cfg-confirm-diet').checked = Boolean(m.confirmar_dieta_autoconsulta);
                 modalSettings.classList.add('open');
             });
         };
@@ -1298,7 +1609,8 @@
                 ubicacion: document.getElementById('cfg-loc').value.trim(),
                 pin_staff: document.getElementById('cfg-pin').value.trim() || '2026',
                 pin_admin: document.getElementById('cfg-pin-admin').value.trim() || '9999',
-                auto_acreditacion_totem: document.getElementById('cfg-auto-totem').checked
+                auto_acreditacion_totem: document.getElementById('cfg-auto-totem').checked,
+                confirmar_dieta_autoconsulta: document.getElementById('cfg-confirm-diet').checked
             });
             refreshEventHeader();
             renderTablesMonitor();
@@ -1319,6 +1631,8 @@
                 'email_titular',
                 'telefono',
                 'mesa',
+                'sector',
+                'restriccion',
                 'categoria',
                 'cantidad_acompanantes',
                 'total_personas',
@@ -1447,6 +1761,7 @@
                     const telefono = pickColumn(rowMap, ['telefono', 'whatsapp', 'celular', 'fono', 'phone']);
                     const categoria = pickColumn(rowMap, ['categoria', 'pase', 'tipo', 'category'], 'General');
                     const mesa = pickColumn(rowMap, ['mesa', 'table', 'ubicacion', 'sector']);
+                    const sector = pickColumn(rowMap, ['sector', 'zona', 'area']);
                     const notas = pickColumn(rowMap, ['notas', 'nota', 'observaciones', 'notes']);
                     const restriccion = pickColumn(rowMap, ['restriccion', 'dieta', 'alergia', 'menu']);
                     const acompRaw = pickColumn(
@@ -1469,6 +1784,7 @@
                         telefono,
                         categoria,
                         mesa,
+                        sector,
                         notas,
                         restriccion,
                         cantidad_acompanantes: acomp,
@@ -1520,6 +1836,7 @@
                     telefono: r.telefono,
                     categoria: r.categoria,
                     mesa: r.mesa,
+                    sector: r.sector,
                     notas: r.notas,
                     restriccion: r.restriccion,
                     cantidad_acompanantes: r.cantidad_acompanantes,
@@ -1546,6 +1863,7 @@
                     .map(d => normalizeGuest(d.data(), d.id))
                     .sort((a, b) => (b.fecha_registro || '').localeCompare(a.fecha_registro || ''));
                 updateAnalytics();
+                updateLiveVipBanner();
                 renderTable();
                 if (currentTab === 'tables') renderTablesMonitor();
                 if (currentTab === 'report') renderExecutiveReport();

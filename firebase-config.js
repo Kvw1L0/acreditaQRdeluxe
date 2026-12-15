@@ -62,7 +62,8 @@ export const DEFAULT_EVENT_META = {
     pin_admin: "9999",
     cupo_maximo: 500,
     capacidad_mesa: 10,
-    auto_acreditacion_totem: false
+    auto_acreditacion_totem: false,
+    confirmar_dieta_autoconsulta: false
 };
 
 export function getEventMeta() {
@@ -138,6 +139,7 @@ export function normalizeGuest(raw, docId = '') {
         telefono: (raw.telefono || '').trim(),
         categoria: raw.categoria || 'General',
         mesa: (raw.mesa || '').trim(),
+        sector: (raw.sector || '').trim(),
         notas: raw.notas || '',
         restriccion: (raw.restriccion || '').trim(),
         kit_entregado: Boolean(raw.kit_entregado),

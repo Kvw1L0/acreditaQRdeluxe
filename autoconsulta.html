@@ -577,6 +577,8 @@
                 </div>
             </div>
 
+            <div id="mesa-extra-hints" style="display:none; gap:0.45rem; flex-wrap:wrap; justify-content:center; align-items:center;"></div>
+
             <button type="button" id="btn-back-search" class="btn btn-ghost btn-back-search">
                 ← Nueva consulta
             </button>
@@ -764,8 +766,24 @@
                 launchWowConfetti();
             }
 
-            // Optional Totem Auto-Accreditation (configured from Dashboard)
             const meta = getEventMeta();
+            const extraEl = document.getElementById('mesa-extra-hints');
+            const hints = [];
+            if (guest.sector) {
+                hints.push(`<span style="background:rgba(255,255,255,0.94); border:1.5px solid var(--bios-cyan); color:var(--bios-navy); padding:0.28rem 0.85rem; border-radius:999px; font-size:0.84rem; font-weight:700;">📍 ${escapeHtml(guest.sector)}</span>`);
+            }
+            if (meta.confirmar_dieta_autoconsulta && guest.restriccion) {
+                hints.push(`<span style="background:#fef3c7; border:1.5px solid #f59e0b; color:#92400e; padding:0.28rem 0.85rem; border-radius:999px; font-size:0.84rem; font-weight:700;">🍽️ Menú especial confirmado</span>`);
+            }
+            if (hints.length > 0) {
+                extraEl.innerHTML = hints.join('');
+                extraEl.style.display = 'flex';
+            } else {
+                extraEl.innerHTML = '';
+                extraEl.style.display = 'none';
+            }
+
+            // Optional Totem Auto-Accreditation (configured from Dashboard)
             if (meta.auto_acreditacion_totem && guest.personas_ingresadas === 0) {
                 const nowIso = new Date().toISOString();
                 updateDoc(doc(db, 'invitados', guest.id_registro), {
